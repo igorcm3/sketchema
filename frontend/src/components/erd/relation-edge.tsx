@@ -1,12 +1,14 @@
-import { BaseEdge, type Edge, type EdgeProps, EdgeLabelRenderer, getSmoothStepPath } from "@xyflow/react";
-import { Fragment } from "react";
+import { BaseEdge, type Edge, type EdgeProps, EdgeLabelRenderer, getSmoothStepPath, Position } from "@xyflow/react";
 import { cn } from "@/lib/utils";
+import { useViewStore } from "@/store/view";
 
 export type RelationEdgeData = {
   start: "one" | "many";
   end: "one" | "many";
   active: boolean;
+  /** `users.id — posts.user_id` (referenced side first) */
   label: string;
+  optional: boolean;
 };
 
 const CARD = { one: "1", many: "N" } as const;
@@ -18,10 +20,23 @@ const CARD_TEXT: Record<string, string> = {
 };
 export type RelationEdgeType = Edge<RelationEdgeData, "relation">;
 
-const marker = (kind: "one" | "many", active: boolean) => `url(#sk-${kind}${active ? "-active" : ""})`;
+/**
+ * Crow's foot notation drawn as plain path geometry at an edge end (no SVG
+ * <marker>s, so the shapes survive PNG export). `x,y` is where the line meets
+ * the card; `d` points away from the card.
+ */
+function endGlyph(kind: "one" | "many", x: number, y: number, d: 1 | -1): string {
+  if (kind === "many") {
+    const ax = x + 12 * d;
+    return `M${ax} ${y}L${x} ${y - 6.5}M${ax} ${y}L${x} ${y}M${ax} ${y}L${x} ${y + 6.5}M${x + 15 * d} ${y - 5.5}V${y + 5.5}`;
+  }
+  return `M${x + 8 * d} ${y - 5.5}V${y + 5.5}M${x + 4 * d} ${y - 5.5}V${y + 5.5}`;
+}
+
+const outward = (p: Position): 1 | -1 => (p === Position.Left ? -1 : 1);
 
 export function RelationEdge(props: EdgeProps<RelationEdgeType>) {
-  const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data } = props;
+  const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, selected } = props;
   const [path, labelX, labelY] = getSmoothStepPath({
     sourceX,
     sourceY,
@@ -32,81 +47,54 @@ export function RelationEdge(props: EdgeProps<RelationEdgeType>) {
     borderRadius: 14,
     offset: 28,
   });
-  const active = data?.active ?? false;
+  const mode = useViewStore((s) => s.exporting?.labels ?? s.labels);
+  const exporting = useViewStore((s) => s.exporting !== null);
+  const active = !exporting && ((data?.active ?? false) || !!selected);
+  const start = data?.start ?? "many";
+  const end = data?.end ?? "one";
+  // Read from the referenced (one) side, the way people say it: 1:N.
+  const card = `${CARD[end]}:${CARD[start]}`;
+  const showLabel = mode === "full" || mode === "cardinality" || (mode === "focus" && active);
+  const withText = mode === "full" || active;
+  const stroke = active ? "var(--edge-active)" : "var(--edge)";
+  const width = active ? 2 : 1.5;
+  const glyphs = endGlyph(start, sourceX, sourceY, outward(sourcePosition)) + endGlyph(end, targetX, targetY, outward(targetPosition));
 
   return (
     <>
       <BaseEdge
         id={id}
         path={path}
-        markerStart={marker(data?.start ?? "many", active)}
-        markerEnd={marker(data?.end ?? "one", active)}
         className={cn("sk-edge", active && "sk-edge-active")}
-        style={{
-          stroke: active ? "var(--edge-active)" : "var(--edge)",
-          strokeWidth: active ? 2 : 1.5,
-          transition: "stroke 150ms, stroke-width 150ms",
-        }}
+        strokeDasharray={data?.optional ? "5 4" : undefined}
+        style={{ stroke, strokeWidth: width, transition: "stroke 150ms, stroke-width 150ms" }}
+        interactionWidth={16}
       />
-      {active && data?.label ? (
+      <path d={glyphs} fill="none" strokeLinecap="round" style={{ stroke, strokeWidth: width, transition: "stroke 150ms" }} />
+      {showLabel ? (
         <EdgeLabelRenderer>
           <div
-            className="nodrag nopan pointer-events-none absolute flex items-center gap-2 rounded-lg border border-primary/40 bg-card py-1 pr-2.5 pl-1 text-[12px] text-foreground shadow-md"
+            className={cn(
+              "sk-edge-label nodrag nopan pointer-events-none absolute flex items-center gap-2 rounded-lg border bg-card text-[12px] text-foreground",
+              withText ? "py-1 pr-2.5 pl-1" : "p-0.5",
+              active ? "border-primary/40 shadow-md" : "border-border shadow-sm",
+            )}
             // React Flow lifts highlighted edges to z-index ~1001; labels must sit above them.
-            style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`, zIndex: 3000 }}
+            style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`, zIndex: active ? 3000 : 2000 }}
           >
             <span
-              className="rounded-md bg-primary px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary-foreground"
-              title={CARD_TEXT[`${CARD[data.start]}:${CARD[data.end]}`]}
+              className={cn(
+                "rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold",
+                active ? "bg-primary text-primary-foreground" : "bg-muted text-foreground",
+              )}
+              title={CARD_TEXT[card]}
             >
-              {CARD[data.start]}:{CARD[data.end]}
+              {card}
             </span>
-            <span className="font-mono text-[11.5px]">{data.label}</span>
+            {withText && <span className="font-mono text-[11.5px]">{data?.label}</span>}
           </div>
         </EdgeLabelRenderer>
       ) : null}
     </>
-  );
-}
-
-/**
- * Crow's foot notation markers. Drawn pointing toward the table they touch;
- * `auto-start-reverse` makes the same shape work at both path ends.
- */
-export function RelationMarkers() {
-  return (
-    <svg className="pointer-events-none absolute size-0" aria-hidden="true">
-      <defs>
-        {[false, true].map((active) => {
-          const stroke = active ? "var(--edge-active)" : "var(--edge)";
-          const suffix = active ? "-active" : "";
-          const common = {
-            viewBox: "0 0 20 20",
-            refX: 19,
-            refY: 10,
-            markerWidth: 20,
-            markerHeight: 20,
-            markerUnits: "userSpaceOnUse",
-            orient: "auto-start-reverse",
-          } as const;
-          return (
-            <Fragment key={suffix}>
-              <marker id={`sk-many${suffix}`} {...common}>
-                <path
-                  d="M7 10L19 3.5M7 10H19M7 10L19 16.5M4 4.5V15.5"
-                  fill="none"
-                  style={{ stroke }}
-                  strokeWidth={1.6}
-                  strokeLinecap="round"
-                />
-              </marker>
-              <marker id={`sk-one${suffix}`} {...common}>
-                <path d="M11 4.5V15.5M15 4.5V15.5" fill="none" style={{ stroke }} strokeWidth={1.6} strokeLinecap="round" />
-              </marker>
-            </Fragment>
-          );
-        })}
-      </defs>
-    </svg>
   );
 }

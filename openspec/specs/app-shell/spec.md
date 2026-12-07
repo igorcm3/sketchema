@@ -1,7 +1,7 @@
 # app-shell Specification
 
 ## Purpose
-TBD - created by archiving change bootstrap-foundation. Update Purpose after archive.
+The desktop window around the diagram: top bar, project tabs, side panels, theme, dialect and export.
 ## Requirements
 ### Requirement: Workspace layout
 The application SHALL show a top bar, a resizable three-pane workspace (SQL panel, canvas, inspector) and a status bar with table count, relation count and dialect.
@@ -83,4 +83,18 @@ The left panel SHALL be a code editor for SQL (in the current dialect) and DBML.
 #### Scenario: Broken SQL
 - **WHEN** the user types an extra comma after a column
 - **THEN** the panel shows "1 error", the comma is underlined, and the list reads `Unexpected ','` with its line
+
+### Requirement: Export
+The top bar SHALL have an Export menu to copy SQL or DBML, save them as `.sql` / `.dbml` files, and export a PNG. In the desktop app files go through a native save dialog; in the browser they download.
+
+#### Scenario: Save SQL
+- **WHEN** the user picks "SQL file…" for a PostgreSQL project named "Project tracker"
+- **THEN** a save dialog proposes `project-tracker.postgres.sql`
+
+### Requirement: PNG export
+The PNG export SHALL render the whole diagram (not only the visible part) without editing affordances, preview it, and ask whether relation labels show on every line or on none (optionally with column names), the background (canvas color or transparent) and the resolution (1×, 2×, 3×, reduced when the image would be too large). The image SHALL keep the cards, crow's foot notation and fonts as on screen.
+
+#### Scenario: Hide labels
+- **WHEN** the user picks "Hide all"
+- **THEN** the exported image has no relation labels
 

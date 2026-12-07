@@ -71,6 +71,9 @@ export function lintModel(model: SchemaModel): Issue[] {
       add("broken-relation", "error", `Relation points to a missing table (${!from ? r.from.table : r.to.table})`, from?.id);
       continue;
     }
+    if (r.cardinality === "many-to-many") {
+      add("many-to-many-needs-junction", "warning", `${from.name} <> ${to.name} is many-to-many; SQL needs a junction table (open the relation to convert it)`, from.id, r.from.columns[0]);
+    }
     r.from.columns.forEach((name, i) => {
       const a = from.columns.find((c) => c.name === name);
       const b = to.columns.find((c) => c.name === r.to.columns[i]);

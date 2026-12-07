@@ -50,6 +50,8 @@ interface SchemaState {
   updateColumn: (tableId: string, name: string, patch: ColumnPatch) => void;
   deleteColumn: (tableId: string, name: string) => void;
   clearEditTableName: () => void;
+  /** Applies a model built by a core command (relations), optionally selecting a table. */
+  commit: (model: SchemaModel, select?: string) => void;
 }
 
 export const useSchemaStore = create<SchemaState>()((set, get) => ({
@@ -110,4 +112,5 @@ export const useSchemaStore = create<SchemaState>()((set, get) => ({
   updateColumn: (tableId, name, patch) => set((s) => ({ model: updateColumnCmd(s.model, tableId, name, patch), origin: null })),
   deleteColumn: (tableId, name) => set((s) => ({ model: deleteColumnCmd(s.model, tableId, name), origin: null })),
   clearEditTableName: () => set({ editTableNameId: null }),
+  commit: (model, select) => set((s) => ({ model, origin: null, selectedTableId: select ?? s.selectedTableId })),
 }));

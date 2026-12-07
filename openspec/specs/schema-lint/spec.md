@@ -17,3 +17,10 @@ Checks SHALL appear in the SQL and DBML editors (underlined at the table or colu
 - **WHEN** the user clicks a check in the list under the SQL editor
 - **THEN** the editor scrolls to its line and the table is selected on the canvas
 
+### Requirement: Many-to-many needs a junction table
+The checks SHALL warn about each many-to-many relation, since SQL cannot express it without a junction table.
+
+#### Scenario: DBML many-to-many
+- **WHEN** the model has `Ref: posts.id <> tags.id`
+- **THEN** a warning says `posts <> tags is many-to-many; SQL needs a junction table`
+

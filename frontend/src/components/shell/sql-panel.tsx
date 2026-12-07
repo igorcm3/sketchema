@@ -12,6 +12,7 @@ import { CodeEditor, type CodeEditorHandle } from "@/components/editor/code-edit
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { copyText } from "@/lib/files";
 import { cn } from "@/lib/utils";
 import { useLintIssues } from "@/store/lint";
 import { useSchemaStore } from "@/store/schema";
@@ -107,7 +108,7 @@ export function SqlPanel() {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(current.text);
+      await copyText(current.text);
       setCopied(true);
       setTimeout(() => setCopied(false), 1200);
     } catch {

@@ -116,6 +116,13 @@ function toTable(t: DbmlTable, schema: string | undefined, enumNames: Set<string
   return table;
 }
 
+function fkIsUnique(t: Table, cols: string[]): boolean {
+  const same = (list: string[]) => list.length === cols.length && list.every((c) => cols.includes(c));
+  if (cols.length === 1 && t.columns.find((c) => c.name === cols[0])?.unique) return true;
+  const pk = t.columns.filter((c) => c.primaryKey).map((c) => c.name);
+  return (pk.length > 0 && same(pk)) || t.indexes.some((ix) => ix.unique && same(ix.columns));
+}
+
 const isMany = (relation: string) => relation.includes("*");
 
 function toRef(r: DbmlRef): Ref {
@@ -245,6 +252,14 @@ export function parseSchema(text: string, lang: SourceLanguage, dialect: Dialect
     const schema = schemaOf(s.name);
     for (const t of s.tables) tables.push(toTable(t, schema, enumNames));
     for (const r of s.refs) refs.push(toRef(r));
+  }
+  if (lang === "sql") {
+    // SQL has no 1:1 syntax: a foreign key that is also unique is one-to-one.
+    const byId = new Map(tables.map((t) => [t.id, t]));
+    for (const r of refs) {
+      const t = byId.get(r.from.table);
+      if (r.cardinality === "many-to-one" && t && fkIsUnique(t, r.from.columns)) r.cardinality = "one-to-one";
+    }
   }
   return { model: { version: 1, dialect, tables, refs, enums, layout: {} }, diagnostics: [] };
 }

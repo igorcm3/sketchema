@@ -1,5 +1,5 @@
 import { Panel, useReactFlow, useViewport } from "@xyflow/react";
-import { AlertCircle, AlertTriangle, CheckCircle2, Map as MapIcon, Maximize, Minus, Plus, Grid2x2Plus } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, Map as MapIcon, Maximize, Minus, Plus, Grid2x2Plus, Tags } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useLayoutStore } from "@/store/layout";
 import { useLintIssues } from "@/store/lint";
 import { useSchemaStore } from "@/store/schema";
+import { useViewStore } from "@/store/view";
 import { freeSpot } from "./placement";
 import { NODE_WIDTH } from "./table-node";
 
@@ -30,6 +31,7 @@ export function CanvasDock() {
   const { zoom } = useViewport();
   const minimap = useLayoutStore((s) => s.minimapOpen);
   const toggleMinimap = useLayoutStore((s) => s.toggleMinimap);
+  const allLabels = useViewStore((s) => s.labels === "cardinality");
   const issues = useLintIssues();
   const errors = issues.filter((i) => i.severity === "error").length;
   const warnings = issues.filter((i) => i.severity === "warning").length;
@@ -80,6 +82,13 @@ export function CanvasDock() {
         </DockButton>
         <DockButton label="Fit to screen" onClick={() => flow.fitView({ padding: 0.12, duration: 250 })}>
           <Maximize className="size-4" />
+        </DockButton>
+        <DockButton
+          label={allLabels ? "Show 1:N labels on hover only" : "Show 1:N labels on every relation"}
+          onClick={() => useViewStore.getState().setLabels(allLabels ? "focus" : "cardinality")}
+          active={allLabels}
+        >
+          <Tags className="size-4" />
         </DockButton>
         <DockButton label={minimap ? "Hide minimap" : "Show minimap"} onClick={toggleMinimap} active={minimap}>
           <MapIcon className="size-4" />

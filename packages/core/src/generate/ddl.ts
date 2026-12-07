@@ -74,7 +74,7 @@ function tableDDL(t: Table, refs: Ref[], ctx: Ctx): string[] {
   if (pk.length && !inlinePkCol) lines.push(`  PRIMARY KEY (${pk.map((c) => q(c.name)).join(", ")})`);
   if (dialect === "sqlite") {
     // SQLite cannot add foreign keys after the table exists.
-    for (const r of refs.filter((r) => r.from.table === t.id)) {
+    for (const r of refs.filter((r) => r.from.table === t.id && r.cardinality !== "many-to-many")) {
       const clause = refClause(r, ctx);
       if (clause) lines.push(`  CONSTRAINT ${q(r.name ?? defaultFkName(t, r))} ${clause}`);
     }
@@ -119,6 +119,7 @@ export function generateDDL(model: SchemaModel, dialect: Dialect = model.dialect
 
   if (dialect !== "sqlite") {
     for (const r of model.refs) {
+      if (r.cardinality === "many-to-many") continue;
       const from = ctx.byId.get(r.from.table);
       const clause = refClause(r, ctx);
       if (!from || !clause) continue;
@@ -126,6 +127,17 @@ export function generateDDL(model: SchemaModel, dialect: Dialect = model.dialect
         `ALTER TABLE ${qualified(from.schema, from.name, q)} ADD CONSTRAINT ${q(r.name ?? defaultFkName(from, r))}\n  ${clause};`,
       );
     }
+  }
+  // SQL has no many-to-many foreign key: say so instead of emitting a wrong constraint.
+  for (const r of model.refs) {
+    if (r.cardinality !== "many-to-many") continue;
+    const from = ctx.byId.get(r.from.table);
+    const to = ctx.byId.get(r.to.table);
+    if (!from || !to) continue;
+    blocks.push(
+      `-- ${from.name}.${r.from.columns.join(",")} <> ${to.name}.${r.to.columns.join(",")} is many-to-many.\n` +
+        `-- SQL needs a junction table for it; no constraint is generated.`,
+    );
   }
   return blocks.length ? blocks.join("\n\n") + "\n" : "";
 }

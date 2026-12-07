@@ -4,6 +4,7 @@ export { generateDDL } from "./generate/ddl";
 export { generateDBML } from "./generate/dbml";
 export * from "./edit/rename";
 export * from "./edit/table";
+export * from "./edit/relations";
 export { convertDialect } from "./edit/dialect";
 export { defaultFkName, defaultIndexName, IDENTIFIER } from "./edit/naming";
 export { mergeParsed, nextPosition, TABLE_PALETTE } from "./parse/merge";

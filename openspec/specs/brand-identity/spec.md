@@ -1,7 +1,7 @@
 # brand-identity Specification
 
 ## Purpose
-TBD - created by archiving change bootstrap-foundation. Update Purpose after archive.
+How Sketchema looks and is named: logo files, colors, type and the rules for using them.
 ## Requirements
 ### Requirement: Logo system
 The project SHALL provide a primary tile mark, a monochrome mark, wordmarks for light and dark backgrounds, a desktop app icon and a GitHub social preview, documented in `docs/brand/BRAND.md`.

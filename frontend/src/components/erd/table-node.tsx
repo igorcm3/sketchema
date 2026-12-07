@@ -1,6 +1,6 @@
 import type { Table } from "@sketchema/core";
-import { Handle, type Node, type NodeProps, Position, useUpdateNodeInternals } from "@xyflow/react";
-import { AlertCircle, AlertTriangle, Fingerprint, KeyRound, Link2 } from "lucide-react";
+import { Handle, type Node, type NodeProps, Position, useConnection, useUpdateNodeInternals } from "@xyflow/react";
+import { AlertCircle, AlertTriangle, Fingerprint, KeyRound, Link2, Plus } from "lucide-react";
 import { memo, useEffect } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -28,6 +28,8 @@ export { handleIds };
 export const TableNode = memo(function TableNode({ id, data, selected }: NodeProps<TableNodeType>) {
   const { table, fkColumns, state, checks } = data;
   const color = table.color ?? "var(--brand)";
+  // While a column is being dragged out of a card, every card becomes a drop target.
+  const connecting = useConnection((c) => c.inProgress);
 
   // Column handles are keyed by name and positioned by row: re-measure them
   // whenever columns are renamed, reordered, added or removed.
@@ -43,6 +45,7 @@ export const TableNode = memo(function TableNode({ id, data, selected }: NodePro
         "group/table rounded-xl border bg-card text-card-foreground transition-[opacity,border-color,box-shadow] duration-200",
         selected ? "border-primary ring-[3px] ring-primary/20" : state === "active" ? "border-primary/40" : "border-border",
         state === "dim" && "opacity-30",
+        connecting && "hover:border-primary hover:ring-[3px] hover:ring-primary/25",
       )}
       style={{ width: NODE_WIDTH, boxShadow: "var(--node-shadow)" }}
     >
@@ -86,8 +89,15 @@ export const TableNode = memo(function TableNode({ id, data, selected }: NodePro
           return (
             <li
               key={col.name}
-              className="relative flex h-7 items-center gap-2 px-3 text-[12.5px] transition-colors hover:bg-muted/70"
+              data-column={col.name}
+              className={cn(
+                "sk-row relative flex h-7 items-center gap-2 px-3 text-[12.5px] transition-colors",
+                connecting ? "hover:bg-primary/12 hover:shadow-[inset_2px_0_0_var(--primary)]" : "hover:bg-muted/70",
+              )}
             >
+              {/* Drag from these dots to another table to create a foreign key. */}
+              <Handle type="source" position={Position.Left} id={`p-l-${col.name}`} className="sk-port" title="Drag to another table to relate" />
+              <Handle type="source" position={Position.Right} id={`p-r-${col.name}`} className="sk-port" title="Drag to another table to relate" />
               <Handle type="source" position={Position.Left} id={h.sl} isConnectable={false} />
               <Handle type="source" position={Position.Right} id={h.sr} isConnectable={false} />
               <Handle type="target" position={Position.Left} id={h.tl} isConnectable={false} />
@@ -119,6 +129,14 @@ export const TableNode = memo(function TableNode({ id, data, selected }: NodePro
             </li>
           );
         })}
+        {connecting && (
+          <li
+            data-new-column
+            className="mx-1.5 mt-1 hidden h-7 items-center justify-center gap-1.5 rounded-md border border-dashed border-primary/50 text-[11.5px] text-primary group-hover/table:flex"
+          >
+            <Plus className="size-3" /> New foreign key column
+          </li>
+        )}
       </ul>
     </div>
   );

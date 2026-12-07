@@ -32,6 +32,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { useLayoutStore } from "@/store/layout";
 import { useLintIssues } from "@/store/lint";
+import { useRelationDialog } from "@/store/relation-dialog";
 import { useSchemaStore } from "@/store/schema";
 import { type PendingRename, RenameCascadeDialog } from "./rename-dialog";
 import { TypePicker } from "./type-picker";
@@ -543,14 +544,26 @@ function TableInspector({ table }: { table: Table }) {
           </section>
 
           <section className="space-y-1">
-            <SectionTitle>Relations</SectionTitle>
-            {outgoing.length + incoming.length === 0 && <p className="px-1 text-xs text-muted-foreground">None. Add a REFERENCES clause in SQL or a ref in DBML.</p>}
+            <SectionTitle hint="Or drag a column's dot onto another table">Relations</SectionTitle>
+            {outgoing.length + incoming.length === 0 && <p className="px-1 text-xs text-muted-foreground">None yet.</p>}
             {outgoing.map((r) => (
-              <RelationRow key={r.id} other={r.to.table} text={`${r.from.columns[0]} → ${r.to.table}.${r.to.columns[0]}`} onPick={store.selectTable} />
+              <RelationRow key={r.id} refId={r.id} cardinality={r.cardinality} other={r.to.table} text={`${r.from.columns[0]} → ${r.to.table}.${r.to.columns[0]}`} onPick={store.selectTable} />
             ))}
             {incoming.map((r) => (
-              <RelationRow key={r.id} other={r.from.table} text={`${r.from.table}.${r.from.columns[0]} → ${r.to.columns[0]}`} onPick={store.selectTable} />
+              <RelationRow key={r.id} refId={r.id} cardinality={r.cardinality} other={r.from.table} text={`${r.from.table}.${r.from.columns[0]} → ${r.to.columns[0]}`} onPick={store.selectTable} />
             ))}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-full justify-start gap-1.5 px-2 text-muted-foreground hover:text-foreground"
+              onClick={() => {
+                const other = model.tables.find((t) => t.id !== table.id && t.columns.some((c) => c.primaryKey)) ?? table;
+                useRelationDialog.getState().open({ mode: "create", ref: { table: other.id }, fk: { table: table.id } });
+              }}
+            >
+              <Link2 className="size-3.5" />
+              Add relation
+            </Button>
           </section>
 
           <Button variant="ghost" size="sm" className="h-8 w-full justify-start gap-1.5 px-2 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setConfirmDelete(true)}>
@@ -590,15 +603,25 @@ function TableInspector({ table }: { table: Table }) {
   );
 }
 
-function RelationRow({ other, text, onPick }: { other: string; text: string; onPick: (id: string) => void }) {
+const CARD_BADGE: Record<string, string> = { "many-to-one": "1:N", "one-to-many": "1:N", "one-to-one": "1:1", "many-to-many": "N:N" };
+
+function RelationRow({ refId, cardinality, other, text, onPick }: { refId: string; cardinality: string; other: string; text: string; onPick: (id: string) => void }) {
   return (
-    <button
-      type="button"
-      onClick={() => onPick(other)}
-      className="flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left font-mono text-[11.5px] hover:bg-muted"
-    >
-      <Table2 className="size-3.5 shrink-0 text-muted-foreground" />
-      <span className="truncate">{text}</span>
-    </button>
+    <div className="group/rel flex min-w-0 items-center rounded-md hover:bg-muted">
+      <button
+        type="button"
+        onClick={() => useRelationDialog.getState().open({ mode: "edit", refId })}
+        className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left font-mono text-[11.5px]"
+        title="Edit relation"
+      >
+        <span className={cn("shrink-0 rounded px-1 text-[10.5px] font-semibold", cardinality === "many-to-many" ? "bg-brand-amber/20 text-foreground" : "bg-muted-foreground/15")}>
+          {CARD_BADGE[cardinality]}
+        </span>
+        <span className="truncate">{text}</span>
+      </button>
+      <Button variant="ghost" size="icon-xs" className="mr-1 shrink-0 opacity-0 group-hover/rel:opacity-100" onClick={() => onPick(other)} aria-label={`Go to ${other}`} title={`Go to ${other}`}>
+        <Table2 className="size-3.5" />
+      </Button>
+    </div>
   );
 }

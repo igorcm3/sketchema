@@ -183,6 +183,26 @@
   border: none;
 }
 
+.react-flow__handle.sk-port {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--primary);
+  background: var(--card);
+  border-radius: 999px;
+  cursor: crosshair;
+  z-index: 2;
+  transition: opacity 120ms, background 120ms;
+}
+.react-flow__handle.sk-port.react-flow__handle-left { left: -1px; }
+.react-flow__handle.sk-port.react-flow__handle-right { right: -1px; }
+.sk-row:hover > .sk-port,
+.react-flow__handle.sk-port.connectingfrom { opacity: 1; }
+.react-flow__handle.sk-port:hover { background: var(--primary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 25%, transparent); }
+/* Hide the dots while dragging so they do not cover the drop rows. */
+.react-flow__node:has(.connectingfrom) .sk-port:not(.connectingfrom),
+.react-flow.sk-connecting .sk-port:not(.connectingfrom) { opacity: 0; }
+.react-flow__edge { cursor: pointer; }
+
 /* Wails: drag window by the top bar */
 .app-drag { --wails-draggable: drag; }
 .app-no-drag { --wails-draggable: no-drag; }

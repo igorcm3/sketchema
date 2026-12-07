@@ -1,7 +1,7 @@
 # project-governance Specification
 
 ## Purpose
-TBD - created by archiving change bootstrap-foundation. Update Purpose after archive.
+How the project is licensed, reviewed and built: license and CLA, maintainer-only merges, CI.
 ## Requirements
 ### Requirement: License and contributions
 The repository SHALL be licensed under AGPL-3.0, require contributors to accept the CLA, and document contribution steps in CONTRIBUTING.md.

@@ -6,6 +6,7 @@ import { PanelToggle } from "@/components/shell/panel-toggle";
 import { NoProject } from "@/components/shell/no-project";
 import { SqlPanel } from "@/components/shell/sql-panel";
 import { StatusBar } from "@/components/shell/status-bar";
+import { Toaster } from "@/components/shell/toaster";
 import { TopBar } from "@/components/shell/top-bar";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -104,6 +105,7 @@ export default function App() {
           )}
         </div>
         <StatusBar />
+        <Toaster />
       </div>
     </TooltipProvider>
   );

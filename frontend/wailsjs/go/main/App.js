@@ -30,6 +30,10 @@ export function RenameProject(arg1, arg2) {
   return window['go']['main']['App']['RenameProject'](arg1, arg2);
 }
 
+export function SaveFile(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['SaveFile'](arg1, arg2, arg3, arg4);
+}
+
 export function SaveProject(arg1, arg2) {
   return window['go']['main']['App']['SaveProject'](arg1, arg2);
 }

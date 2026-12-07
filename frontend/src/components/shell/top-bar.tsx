@@ -16,6 +16,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { useSchemaStore } from "@/store/schema";
 import { type ThemePref, useThemeStore } from "@/store/theme";
+import { ExportMenu } from "./export-menu";
 import { ProjectTabs } from "./project-tabs";
 
 export const DIALECTS: { id: Dialect; label: string }[] = [
@@ -61,6 +62,7 @@ export function TopBar({ resolvedTheme }: { resolvedTheme: "light" | "dark" }) {
       <ProjectTabs />
 
       <div className="app-no-drag ml-auto flex shrink-0 items-center gap-1.5 pl-3">
+        <ExportMenu />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="gap-2">

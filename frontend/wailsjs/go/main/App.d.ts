@@ -16,6 +16,8 @@ export function ListProjects():Promise<Array<store.ProjectMeta>>;
 
 export function RenameProject(arg1:string,arg2:string):Promise<void>;
 
+export function SaveFile(arg1:string,arg2:string,arg3:string,arg4:string):Promise<string>;
+
 export function SaveProject(arg1:string,arg2:string):Promise<void>;
 
 export function SetWorkspace(arg1:store.Workspace):Promise<void>;

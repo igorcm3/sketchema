@@ -2,8 +2,12 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
+	"os"
+
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"sketchema/internal/store"
 )
@@ -129,4 +133,25 @@ func (a *App) SetWorkspace(ws store.Workspace) error {
 		return err
 	}
 	return s.SetWorkspace(ws)
+}
+
+// SaveFile asks where to save a file and writes the base64-encoded data there.
+// It returns the chosen path, or "" when the user cancels.
+func (a *App) SaveFile(defaultName, dataBase64, filterName, pattern string) (string, error) {
+	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		DefaultFilename:      defaultName,
+		CanCreateDirectories: true,
+		Filters:              []runtime.FileFilter{{DisplayName: filterName, Pattern: pattern}},
+	})
+	if err != nil || path == "" {
+		return "", err
+	}
+	data, err := base64.StdEncoding.DecodeString(dataBase64)
+	if err != nil {
+		return "", fmt.Errorf("decode file data: %w", err)
+	}
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		return "", fmt.Errorf("write %s: %w", path, err)
+	}
+	return path, nil
 }

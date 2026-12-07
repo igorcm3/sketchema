@@ -2,7 +2,10 @@ import type { Issue, SchemaModel } from "@sketchema/core";
 import {
   Background,
   BackgroundVariant,
+  ConnectionLineType,
+  ConnectionMode,
   MiniMap,
+  type OnConnectEnd,
   ReactFlow,
   type EdgeTypes,
   type NodeTypes,
@@ -17,9 +20,14 @@ import { Button } from "@/components/ui/button";
 import { demoSchema } from "@/demo/schema";
 import { useLayoutStore } from "@/store/layout";
 import { useLintIssues } from "@/store/lint";
+import { useRelationDialog } from "@/store/relation-dialog";
 import { useSchemaStore } from "@/store/schema";
+import { useViewStore } from "@/store/view";
 import { CanvasDock } from "./canvas-dock";
-import { RelationEdge, type RelationEdgeType, RelationMarkers } from "./relation-edge";
+import { ExportDialog } from "./export-dialog";
+import { resolveDrop } from "./relation-defaults";
+import { RelationDialog } from "./relation-dialog";
+import { RelationEdge, type RelationEdgeType } from "./relation-edge";
 import { handleIds, NODE_WIDTH, TableNode, type TableNodeType } from "./table-node";
 
 const nodeTypes: NodeTypes = { table: TableNode };
@@ -66,7 +74,8 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
   const hovered = useSchemaStore((s) => s.hoveredTableId);
   const selected = useSchemaStore((s) => s.selectedTableId);
   const { hoverTable, selectTable, moveTable } = useSchemaStore.getState();
-  const focus = hovered ?? selected;
+  const exporting = useViewStore((s) => s.exporting !== null);
+  const focus = exporting ? null : (hovered ?? selected);
   const issues = useLintIssues();
   const minimap = useLayoutStore((s) => s.minimapOpen);
   const empty = model.tables.length === 0;
@@ -80,11 +89,11 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
     setNodes((prev) => {
       const kept = prev
         .filter((n) => fresh.has(n.id))
-        .map((n) => ({ ...n, data: fresh.get(n.id)!.data, selected: n.id === selected }));
+        .map((n) => ({ ...n, data: fresh.get(n.id)!.data, selected: !exporting && n.id === selected }));
       const added = [...fresh.values()].filter((n) => !prev.some((p) => p.id === n.id));
       return [...kept, ...added];
     });
-  }, [model, focus, hovered, selected, setNodes, issues]);
+  }, [model, focus, hovered, selected, setNodes, issues, exporting]);
 
   const edges = useMemo<RelationEdgeType[]>(() => {
     const pos = new Map(nodes.map((n) => [n.id, n.position.x]));
@@ -98,6 +107,9 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
       const sourceRight = stacked || sx < tx;
       const targetRight = stacked || sx > tx;
       const active = focus !== null && (r.from.table === focus || r.to.table === focus);
+      const fromTable = model.tables.find((t) => t.id === r.from.table);
+      const toTable = model.tables.find((t) => t.id === r.to.table);
+      const optional = r.from.columns.some((c) => fromTable?.columns.find((x) => x.name === c)?.nullable);
       const [start, end] =
         r.cardinality === "many-to-one"
           ? (["many", "one"] as const)
@@ -118,15 +130,33 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
           start,
           end,
           active,
-          label: `${r.from.table}.${fromCol} → ${r.to.table}.${toCol}`,
+          label: `${toTable?.name ?? r.to.table}.${toCol} — ${fromTable?.name ?? r.from.table}.${fromCol}`,
+          optional: !!optional,
         },
       };
     });
-  }, [model.refs, nodes, focus]);
+  }, [model.refs, model.tables, nodes, focus]);
+
+  // Dropping a dragged column on a card (a row, or anywhere else for a new column) opens the relation dialog.
+  const onConnectEnd: OnConnectEnd = (event, state) => {
+    const fromNode = state.fromNode?.id;
+    const fromHandle = state.fromHandle?.id;
+    if (!fromNode || !fromHandle) return;
+    const column = fromHandle.replace(/^[pst]-[lr]-/, "");
+    const point = "changedTouches" in event ? event.changedTouches[0] : event;
+    const el = document.elementFromPoint(point.clientX, point.clientY);
+    const nodeEl = el?.closest<HTMLElement>(".react-flow__node");
+    const table = nodeEl?.dataset.id ?? state.toNode?.id;
+    if (!table) return;
+    let target: string | undefined = el?.closest<HTMLElement>("[data-column]")?.dataset.column;
+    if (!target && !el?.closest("[data-new-column]") && state.toHandle?.id) target = state.toHandle.id.replace(/^[pst]-[lr]-/, "");
+    if (table === fromNode && (target === column || target === undefined)) return;
+    const m = useSchemaStore.getState().model;
+    useRelationDialog.getState().open({ mode: "create", ...resolveDrop(m, { table: fromNode, column }, { table, column: target }) });
+  };
 
   return (
     <div className="relative h-full w-full">
-      <RelationMarkers />
       <ReactFlow<TableNodeType, RelationEdgeType>
         nodes={nodes}
         edges={edges}
@@ -138,7 +168,14 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
         onNodeDragStop={(_, n) => moveTable(n.id, n.position)}
         onNodeClick={(_, n) => selectTable(n.id)}
         onPaneClick={() => selectTable(null)}
-        nodesConnectable={false}
+        onEdgeClick={(_, e) => useRelationDialog.getState().open({ mode: "edit", refId: e.id })}
+        onConnectEnd={onConnectEnd}
+        isValidConnection={() => false}
+        connectionMode={ConnectionMode.Loose}
+        connectionLineType={ConnectionLineType.SmoothStep}
+        connectionLineStyle={{ stroke: "var(--primary)", strokeWidth: 2, strokeDasharray: "6 4" }}
+        connectionRadius={0}
+        nodesConnectable
         forceColorMode={theme}
         minZoom={0.2}
         maxZoom={2}
@@ -147,6 +184,7 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
         <Background variant={BackgroundVariant.Dots} gap={20} size={1.4} />
         <AutoFit tableCount={model.tables.length} />
         <CanvasDock />
+        <ExportDialog />
         {minimap && <MiniMap
           position="bottom-right"
           pannable
@@ -157,6 +195,7 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
         />}
       </ReactFlow>
       {empty && <EmptyCanvas />}
+      <RelationDialog />
     </div>
   );
 }
