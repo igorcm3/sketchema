@@ -1,0 +1,18 @@
+{
+  "name": "sketchema-workspace",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "wails dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "lint": "pnpm -r lint",
+    "brand": "node scripts/brand/build.mjs"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "geist": "^1.9.2",
+    "opentype.js": "^2.0.0"
+  }
+}

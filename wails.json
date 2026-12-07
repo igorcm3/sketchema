@@ -1,0 +1,19 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "sketchema",
+  "outputfilename": "sketchema",
+  "frontend:install": "pnpm install",
+  "frontend:build": "pnpm build",
+  "frontend:dev:watcher": "pnpm dev",
+  "frontend:dev:serverUrl": "auto",
+  "author": {
+    "name": "Igor Corona de Matos"
+  },
+  "info": {
+    "companyName": "Sketchema",
+    "productName": "Sketchema",
+    "productVersion": "0.0.0",
+    "copyright": "\u00a9 2026 Igor Corona de Matos \u00b7 AGPL-3.0",
+    "comments": "Write SQL. See the schema."
+  }
+}

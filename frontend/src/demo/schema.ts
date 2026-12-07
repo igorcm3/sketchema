@@ -1,0 +1,108 @@
+import type { SchemaModel } from "@sketchema/core";
+
+/** Demo schema shown on first launch until projects (M4) exist. */
+export const demoSchema: SchemaModel = {
+  version: 1,
+  dialect: "postgres",
+  enums: [],
+  tables: [
+    {
+      id: "users",
+      name: "users",
+      color: "#5b5bf6",
+      note: "People who can sign in.",
+      indexes: [],
+      columns: [
+        { name: "id", type: "bigint", primaryKey: true, autoIncrement: true },
+        { name: "name", type: "varchar(120)" },
+        { name: "email", type: "varchar(255)", unique: true },
+        { name: "avatar_url", type: "text", nullable: true },
+        { name: "created_at", type: "timestamptz", default: "now()" },
+      ],
+    },
+    {
+      id: "team_members",
+      name: "team_members",
+      color: "#14b8a6",
+      indexes: [],
+      columns: [
+        { name: "team_id", type: "bigint", primaryKey: true },
+        { name: "user_id", type: "bigint", primaryKey: true },
+        { name: "role", type: "varchar(20)", default: "'member'" },
+        { name: "joined_at", type: "timestamptz", default: "now()" },
+      ],
+    },
+    {
+      id: "teams",
+      name: "teams",
+      color: "#14b8a6",
+      indexes: [],
+      columns: [
+        { name: "id", type: "bigint", primaryKey: true, autoIncrement: true },
+        { name: "name", type: "varchar(120)" },
+        { name: "slug", type: "varchar(60)", unique: true },
+        { name: "created_at", type: "timestamptz", default: "now()" },
+      ],
+    },
+    {
+      id: "projects",
+      name: "projects",
+      color: "#f59e0b",
+      indexes: [],
+      columns: [
+        { name: "id", type: "bigint", primaryKey: true, autoIncrement: true },
+        { name: "team_id", type: "bigint" },
+        { name: "name", type: "varchar(160)" },
+        { name: "status", type: "varchar(20)", default: "'active'" },
+        { name: "due_date", type: "date", nullable: true },
+        { name: "created_at", type: "timestamptz", default: "now()" },
+      ],
+    },
+    {
+      id: "tasks",
+      name: "tasks",
+      color: "#f43f5e",
+      indexes: [],
+      columns: [
+        { name: "id", type: "bigint", primaryKey: true, autoIncrement: true },
+        { name: "project_id", type: "bigint" },
+        { name: "assignee_id", type: "bigint", nullable: true },
+        { name: "title", type: "varchar(200)" },
+        { name: "description", type: "text", nullable: true },
+        { name: "priority", type: "smallint", default: "0" },
+        { name: "done", type: "boolean", default: "false" },
+        { name: "created_at", type: "timestamptz", default: "now()" },
+      ],
+    },
+    {
+      id: "comments",
+      name: "comments",
+      color: "#0ea5e9",
+      indexes: [],
+      columns: [
+        { name: "id", type: "bigint", primaryKey: true, autoIncrement: true },
+        { name: "task_id", type: "bigint" },
+        { name: "author_id", type: "bigint" },
+        { name: "body", type: "text" },
+        { name: "created_at", type: "timestamptz", default: "now()" },
+      ],
+    },
+  ],
+  refs: [
+    { id: "r1", from: { table: "team_members", columns: ["team_id"] }, to: { table: "teams", columns: ["id"] }, cardinality: "many-to-one", onDelete: "cascade" },
+    { id: "r2", from: { table: "team_members", columns: ["user_id"] }, to: { table: "users", columns: ["id"] }, cardinality: "many-to-one", onDelete: "cascade" },
+    { id: "r3", from: { table: "projects", columns: ["team_id"] }, to: { table: "teams", columns: ["id"] }, cardinality: "many-to-one" },
+    { id: "r4", from: { table: "tasks", columns: ["project_id"] }, to: { table: "projects", columns: ["id"] }, cardinality: "many-to-one", onDelete: "cascade" },
+    { id: "r5", from: { table: "tasks", columns: ["assignee_id"] }, to: { table: "users", columns: ["id"] }, cardinality: "many-to-one", onDelete: "set null" },
+    { id: "r6", from: { table: "comments", columns: ["task_id"] }, to: { table: "tasks", columns: ["id"] }, cardinality: "many-to-one", onDelete: "cascade" },
+    { id: "r7", from: { table: "comments", columns: ["author_id"] }, to: { table: "users", columns: ["id"] }, cardinality: "many-to-one" },
+  ],
+  layout: {
+    users: { x: 40, y: 330 },
+    team_members: { x: 380, y: 40 },
+    teams: { x: 720, y: 40 },
+    projects: { x: 1060, y: 40 },
+    tasks: { x: 1060, y: 400 },
+    comments: { x: 560, y: 470 },
+  },
+};

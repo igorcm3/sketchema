@@ -1,0 +1,76 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-wordmark-dark.svg">
+    <img alt="sketchema" src="docs/brand/logo-wordmark-light.svg" height="64">
+  </picture>
+</p>
+
+<p align="center"><strong>Write SQL. See the schema.</strong><br>
+A desktop ER diagram tool that works offline. Open source.</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-5b5bf6"></a>
+  <img alt="Status: early preview" src="https://img.shields.io/badge/status-early%20preview-f5a524">
+</p>
+
+<p align="center"><img alt="Sketchema app, dark theme" src="docs/screenshot-dark.png" width="900"></p>
+
+---
+
+Sketchema turns SQL into a clear, good-looking entity-relationship diagram, and turns edits on the
+diagram back into SQL. It runs on your machine, needs no account and no internet once installed.
+
+> **Status:** early preview. The app shell, canvas and brand are in place; parsing and editing are next.
+> See the [roadmap](#roadmap).
+
+## Features (planned for v1)
+
+- **SQL ⇄ diagram** for PostgreSQL, MySQL and SQLite, plus **DBML** (import your dbdiagram.io projects).
+- **Readable canvas**: table cards, crow's foot relations, hover to trace relations, auto-layout, light and dark themes.
+- **Edit visually**: add tables and columns, drag a column onto another to create a foreign key, get SQL back.
+- **Local projects**: autosave, version snapshots, project files you can keep in git.
+- **Import from a live database** (read-only introspection) with credentials kept in your OS keychain.
+- **Schema suggestions offline**: missing FK indexes, tables without primary keys, type mismatches, naming drift.
+- **Export**: SQL, DBML, PNG, SVG, Markdown data dictionary.
+
+Later: optional AI suggestions with your own key or a local model (Ollama), migration diffs, real-time collaboration, a web version.
+
+## Roadmap
+
+| Milestone | Scope |
+| --- | --- |
+| M0 | Foundation: desktop shell, canvas preview, brand, governance ✅ |
+| M1 | Core: SQL/DBML parsers and per-dialect generators |
+| M2 | Canvas editing and auto-layout |
+| M3 | Code editor with two-way sync |
+| M4 | Local persistence, autosave, snapshots |
+| M5 | Live database import (read-only) |
+| M6 | Offline schema lint |
+| M7 | Exports and installers (macOS, Windows, Linux) |
+
+Work is tracked with [OpenSpec](https://github.com/Fission-AI/OpenSpec) in [`openspec/`](openspec).
+
+## Stack
+
+[Wails](https://wails.io) (Go) · React · TypeScript · Vite · Tailwind CSS · [shadcn/ui](https://ui.shadcn.com) ·
+[ReUI](https://reui.io) · [React Flow](https://reactflow.dev) · Zustand
+
+## Development
+
+```bash
+corepack enable pnpm
+go install github.com/wailsapp/wails/v2/cmd/wails@latest
+pnpm install
+pnpm dev        # desktop app with hot reload
+pnpm test
+wails build     # build/bin
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[AGPL-3.0](LICENSE). Contributions require accepting the [CLA](CLA.md).
+Provided as is, without warranty of any kind; maintenance is not guaranteed.
+
+Brand assets in `docs/brand` are © Sketchema and not covered by the code license for use in other products.

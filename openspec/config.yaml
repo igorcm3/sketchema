@@ -1,0 +1,22 @@
+schema: spec-driven
+
+context: |
+  Sketchema: open source (AGPL-3.0 + CLA) desktop ERD tool. Write SQL/DBML and see a
+  beautiful entity-relationship diagram; edit the diagram and get SQL back. Offline-first.
+  Maintainer: igorcm3 (only maintainer merges to main).
+
+  Stack: Wails v2 (Go backend) + React 19 + TypeScript + Vite. Tailwind v4, shadcn/ui (Radix),
+  ReUI (@reui registry, dnd-kit based Sortable), @xyflow/react for the canvas, Zustand state.
+  pnpm workspace: frontend/ (UI) and packages/core/ (pure TS: model, parsers, generators, lint).
+  Go side (internal/): SQLite store, DB introspection, OS keychain secrets.
+
+  Canonical schema model (packages/core/src/model.ts) is the single source of truth;
+  SQL/DBML editor and canvas are both views of it. State mutations are discrete commands
+  so a Yjs CRDT can replace the store later (collaboration).
+
+  Dialects: PostgreSQL, MySQL, SQLite. UI language: English.
+
+  Roadmap: M0 foundation · M1 core parsers/generators (SQL + DBML) · M2 canvas editing + ELK
+  auto-layout · M3 CodeMirror editor + bidirectional sync · M4 SQLite persistence/autosave/snapshots ·
+  M5 read-only introspection of live databases · M6 offline schema lint · M7 export + installers.
+  Post-v1: optional BYOK/Ollama AI suggestions, PGlite validation, migrations diff, Yjs collaboration, web build.
