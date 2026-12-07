@@ -27,6 +27,7 @@ func main() {
 		// Matches the dark theme background (#0b0e1a) to avoid a flash on launch.
 		BackgroundColour: &options.RGBA{R: 11, G: 14, B: 26, A: 255},
 		OnStartup:        app.startup,
+		OnShutdown:       app.shutdown,
 		Bind: []interface{}{
 			app,
 		},

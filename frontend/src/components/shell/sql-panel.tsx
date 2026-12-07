@@ -51,7 +51,7 @@ export function SqlPanel() {
 
   return (
     <Tabs defaultValue="sql" className="flex h-full flex-col gap-0 bg-sidebar">
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b px-2">
+      <div className="flex h-10 shrink-0 items-center gap-2 border-b pr-2 pl-10">
         <TabsList className="h-7">
           <TabsTrigger value="sql" className="text-xs">SQL</TabsTrigger>
           <TabsTrigger value="dbml" className="text-xs">DBML</TabsTrigger>

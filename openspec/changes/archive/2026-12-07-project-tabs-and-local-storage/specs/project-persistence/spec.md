@@ -1,0 +1,34 @@
+## ADDED Requirements
+
+### Requirement: Local project storage
+The desktop app SHALL store projects in a local SQLite database in the user's config directory, each with a UUID id, a name of 1 to 120 characters, its schema model as JSON, and created/updated timestamps. The browser build SHALL use local storage with the same interface. No network access SHALL be needed.
+
+#### Scenario: First run
+- **WHEN** the app starts with no saved projects
+- **THEN** a "Project tracker" project with the sample schema is created and opened
+
+#### Scenario: Data survives restart
+- **WHEN** the user edits a project and restarts the app
+- **THEN** the project, its diagram and the open tabs are restored
+
+### Requirement: Autosave
+Edits to the active project SHALL be saved automatically after a short pause, and before switching projects. The status bar SHALL show whether the project is saved, saving, or failed to save.
+
+#### Scenario: Edit is saved
+- **WHEN** the user reorders a column and waits one second
+- **THEN** the stored model has the new order and the status bar reads "Saved locally"
+
+### Requirement: Project tabs
+Open projects SHALL appear as tabs in the title bar. The user SHALL be able to create a project, switch tabs, close a tab, rename a project by double-clicking its tab or from its context menu, delete a project after confirming, and reopen closed projects from an all-projects menu. Closing every tab SHALL show a start screen with recent projects.
+
+#### Scenario: Rename a project
+- **WHEN** the user double-clicks the "Untitled" tab, types "Inventory" and presses Enter
+- **THEN** the tab reads "Inventory" and the stored project is renamed
+
+#### Scenario: Cancel a rename
+- **WHEN** the user presses Escape while renaming a tab
+- **THEN** the name is unchanged
+
+#### Scenario: Delete a project
+- **WHEN** the user chooses "Delete project…" on a tab and confirms
+- **THEN** the tab closes and the project is removed from storage

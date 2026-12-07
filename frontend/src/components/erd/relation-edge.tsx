@@ -8,6 +8,14 @@ export type RelationEdgeData = {
   active: boolean;
   label: string;
 };
+
+const CARD = { one: "1", many: "N" } as const;
+const CARD_TEXT: Record<string, string> = {
+  "1:1": "one to one",
+  "1:N": "one to many",
+  "N:1": "many to one",
+  "N:N": "many to many",
+};
 export type RelationEdgeType = Edge<RelationEdgeData, "relation">;
 
 const marker = (kind: "one" | "many", active: boolean) => `url(#sk-${kind}${active ? "-active" : ""})`;
@@ -43,10 +51,17 @@ export function RelationEdge(props: EdgeProps<RelationEdgeType>) {
       {active && data?.label ? (
         <EdgeLabelRenderer>
           <div
-            className="nodrag nopan pointer-events-none absolute rounded-md border border-primary/30 bg-card px-1.5 py-0.5 font-mono text-[10.5px] text-foreground shadow-sm"
-            style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
+            className="nodrag nopan pointer-events-none absolute flex items-center gap-2 rounded-lg border border-primary/40 bg-card py-1 pr-2.5 pl-1 text-[12px] text-foreground shadow-md"
+            // React Flow lifts highlighted edges to z-index ~1001; labels must sit above them.
+            style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`, zIndex: 3000 }}
           >
-            {data.label}
+            <span
+              className="rounded-md bg-primary px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary-foreground"
+              title={CARD_TEXT[`${CARD[data.start]}:${CARD[data.end]}`]}
+            >
+              {CARD[data.start]}:{CARD[data.end]}
+            </span>
+            <span className="font-mono text-[11.5px]">{data.label}</span>
           </div>
         </EdgeLabelRenderer>
       ) : null}

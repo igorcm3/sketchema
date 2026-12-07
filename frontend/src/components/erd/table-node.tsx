@@ -1,7 +1,7 @@
 import type { Table } from "@sketchema/core";
-import { Handle, type Node, type NodeProps, Position } from "@xyflow/react";
+import { Handle, type Node, type NodeProps, Position, useUpdateNodeInternals } from "@xyflow/react";
 import { Fingerprint, KeyRound, Link2 } from "lucide-react";
-import { memo } from "react";
+import { memo, useEffect } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -23,9 +23,17 @@ const handleIds = (col: string) => ({
 });
 export { handleIds };
 
-export const TableNode = memo(function TableNode({ data, selected }: NodeProps<TableNodeType>) {
+export const TableNode = memo(function TableNode({ id, data, selected }: NodeProps<TableNodeType>) {
   const { table, fkColumns, state } = data;
   const color = table.color ?? "var(--brand)";
+
+  // Column handles are keyed by name and positioned by row: re-measure them
+  // whenever columns are renamed, reordered, added or removed.
+  const updateNodeInternals = useUpdateNodeInternals();
+  const columnKey = table.columns.map((c) => c.name).join("\u0000");
+  useEffect(() => {
+    updateNodeInternals(id);
+  }, [id, columnKey, updateNodeInternals]);
 
   return (
     <div

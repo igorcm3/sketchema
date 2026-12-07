@@ -7,10 +7,14 @@ import {
   ReactFlow,
   type EdgeTypes,
   type NodeTypes,
+  type ReactFlowInstance,
   useNodesState,
 } from "@xyflow/react";
+import { Sparkles, Table2 } from "lucide-react";
 import "@xyflow/react/dist/style.css";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { demoSchema } from "@/demo/schema";
 import { useSchemaStore } from "@/store/schema";
 import { RelationEdge, type RelationEdgeType, RelationMarkers } from "./relation-edge";
 import { handleIds, NODE_WIDTH, TableNode, type TableNodeType } from "./table-node";
@@ -53,6 +57,15 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
   const selected = useSchemaStore((s) => s.selectedTableId);
   const { hoverTable, selectTable, moveTable } = useSchemaStore.getState();
   const focus = hovered ?? selected;
+  const flow = useRef<ReactFlowInstance<TableNodeType, RelationEdgeType> | null>(null);
+  const empty = model.tables.length === 0;
+  const wasEmpty = useRef(empty);
+
+  // Frame the diagram when an empty project gets its first tables.
+  useEffect(() => {
+    if (wasEmpty.current && !empty) requestAnimationFrame(() => flow.current?.fitView({ padding: 0.12 }));
+    wasEmpty.current = empty;
+  }, [empty]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState<TableNodeType>(buildNodes(model, null, false));
 
@@ -61,11 +74,13 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
   useEffect(() => {
     const fresh = new Map(buildNodes(model, focus, hovered !== null).map((n) => [n.id, n]));
     setNodes((prev) => {
-      const kept = prev.filter((n) => fresh.has(n.id)).map((n) => ({ ...n, data: fresh.get(n.id)!.data }));
+      const kept = prev
+        .filter((n) => fresh.has(n.id))
+        .map((n) => ({ ...n, data: fresh.get(n.id)!.data, selected: n.id === selected }));
       const added = [...fresh.values()].filter((n) => !prev.some((p) => p.id === n.id));
       return [...kept, ...added];
     });
-  }, [model, focus, hovered, setNodes]);
+  }, [model, focus, hovered, selected, setNodes]);
 
   const edges = useMemo<RelationEdgeType[]>(() => {
     const pos = new Map(nodes.map((n) => [n.id, n.position.x]));
@@ -114,16 +129,21 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}
+        onInit={(i) => {
+          flow.current = i;
+        }}
         onNodeMouseEnter={(_, n) => hoverTable(n.id)}
         onNodeMouseLeave={() => hoverTable(null)}
         onNodeDragStop={(_, n) => moveTable(n.id, n.position)}
-        onSelectionChange={({ nodes: sel }) => selectTable(sel[0]?.id ?? null)}
+        onNodeClick={(_, n) => selectTable(n.id)}
+        onPaneClick={() => selectTable(null)}
         nodesConnectable={false}
         forceColorMode={theme}
         fitView
         fitViewOptions={{ padding: 0.12 }}
         minZoom={0.2}
         maxZoom={2}
+        proOptions={{ hideAttribution: true }}
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1.4} />
         <Controls position="bottom-left" showInteractive={false} />
@@ -136,6 +156,33 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
           style={{ width: 168, height: 112 }}
         />
       </ReactFlow>
+      {empty && <EmptyCanvas />}
+    </div>
+  );
+}
+
+function EmptyCanvas() {
+  const loadDemo = () => {
+    const { model, loadModel } = useSchemaStore.getState();
+    loadModel({ ...structuredClone(demoSchema), dialect: model.dialect });
+  };
+  return (
+    <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-8">
+      <div className="pointer-events-auto max-w-xs space-y-4 rounded-xl border bg-card/90 p-6 text-center shadow-sm backdrop-blur">
+        <div className="mx-auto flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <Table2 className="size-5" />
+        </div>
+        <div className="space-y-1">
+          <h2 className="text-sm font-semibold">Empty diagram</h2>
+          <p className="text-xs text-muted-foreground">
+            Writing SQL or DBML to build the diagram is coming next. For now you can start from the sample schema.
+          </p>
+        </div>
+        <Button size="sm" variant="outline" onClick={loadDemo}>
+          <Sparkles className="size-3.5" />
+          Load sample schema
+        </Button>
+      </div>
     </div>
   );
 }

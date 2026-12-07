@@ -1,7 +1,7 @@
 import type { Dialect } from "@sketchema/core";
 import { Check, ChevronDown, Database, Monitor, Moon, Sun } from "lucide-react";
+import type { MouseEvent } from "react";
 import { Logo } from "@/components/brand/logo";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -16,6 +16,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { useSchemaStore } from "@/store/schema";
 import { type ThemePref, useThemeStore } from "@/store/theme";
+import { ProjectTabs } from "./project-tabs";
 
 export const DIALECTS: { id: Dialect; label: string }[] = [
   { id: "postgres", label: "PostgreSQL" },
@@ -30,8 +31,15 @@ const THEMES: { id: ThemePref; label: string; icon: typeof Sun }[] = [
 ];
 
 /** Inside the Wails window on macOS the traffic lights sit over the top-left corner. */
-const isDesktopMac =
-  typeof window !== "undefined" && "runtime" in window && navigator.userAgent.includes("Mac");
+const isDesktop = typeof window !== "undefined" && "runtime" in window;
+const isDesktopMac = isDesktop && navigator.userAgent.includes("Mac");
+
+/** Double-clicking empty title bar space maximizes or restores the window, like native apps. */
+function onTitleBarDoubleClick(e: MouseEvent<HTMLElement>) {
+  if (!isDesktop) return;
+  if ((e.target as HTMLElement).closest("button, input, a, [role=tab], [role=menu], [role=dialog], .app-no-drag")) return;
+  (window as unknown as { runtime: { WindowToggleMaximise(): void } }).runtime.WindowToggleMaximise();
+}
 
 export function TopBar({ resolvedTheme }: { resolvedTheme: "light" | "dark" }) {
   const dialect = useSchemaStore((s) => s.model.dialect);
@@ -41,21 +49,18 @@ export function TopBar({ resolvedTheme }: { resolvedTheme: "light" | "dark" }) {
 
   return (
     <header
+      onDoubleClick={onTitleBarDoubleClick}
       className={cn(
         "app-drag flex h-12 shrink-0 items-center gap-3 border-b bg-sidebar px-3",
-        isDesktopMac && "pl-20",
+        // Clear the macOS traffic lights (they end around x=78) with breathing room.
+        isDesktopMac && "pl-[96px]",
       )}
     >
       <Logo />
       <Separator orientation="vertical" className="h-5!" />
-      <div className="flex min-w-0 items-center gap-2">
-        <span className="truncate text-sm font-medium">Project tracker</span>
-        <Badge variant="secondary" className="font-normal">
-          Demo
-        </Badge>
-      </div>
+      <ProjectTabs />
 
-      <div className="app-no-drag ml-auto flex items-center gap-1.5">
+      <div className="app-no-drag ml-auto flex shrink-0 items-center gap-1.5 pl-3">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="gap-2">
