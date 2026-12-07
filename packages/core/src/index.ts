@@ -1,3 +1,11 @@
 export * from "./model";
+export * from "./types";
 export { generateDDL } from "./generate/ddl";
+export { generateDBML } from "./generate/dbml";
 export * from "./edit/rename";
+export * from "./edit/table";
+export { convertDialect } from "./edit/dialect";
+export { defaultFkName, defaultIndexName, IDENTIFIER } from "./edit/naming";
+export { mergeParsed, nextPosition, TABLE_PALETTE } from "./parse/merge";
+export { lintModel, locateIssue, type Issue, type Severity } from "./lint";
+export type { Diagnostic, ParseResult, SourceLanguage } from "./parse";

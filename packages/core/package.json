@@ -7,7 +7,8 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./parse": "./src/parse.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -16,5 +17,8 @@
   "devDependencies": {
     "typescript": "~7.0.2",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@dbml/core": "^13.1.1"
   }
 }

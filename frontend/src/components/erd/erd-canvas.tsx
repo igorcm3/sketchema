@@ -1,21 +1,24 @@
-import type { SchemaModel } from "@sketchema/core";
+import type { Issue, SchemaModel } from "@sketchema/core";
 import {
   Background,
   BackgroundVariant,
-  Controls,
   MiniMap,
   ReactFlow,
   type EdgeTypes,
   type NodeTypes,
-  type ReactFlowInstance,
+  useNodesInitialized,
+  useReactFlow,
   useNodesState,
 } from "@xyflow/react";
-import { Sparkles, Table2 } from "lucide-react";
+import { Sparkles, Table2, Grid2x2Plus } from "lucide-react";
 import "@xyflow/react/dist/style.css";
 import { useEffect, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { demoSchema } from "@/demo/schema";
+import { useLayoutStore } from "@/store/layout";
+import { useLintIssues } from "@/store/lint";
 import { useSchemaStore } from "@/store/schema";
+import { CanvasDock } from "./canvas-dock";
 import { RelationEdge, type RelationEdgeType, RelationMarkers } from "./relation-edge";
 import { handleIds, NODE_WIDTH, TableNode, type TableNodeType } from "./table-node";
 
@@ -33,7 +36,13 @@ function neighborsOf(model: SchemaModel, id: string | null): Set<string> {
   return set;
 }
 
-function buildNodes(model: SchemaModel, focus: string | null, hovering: boolean): TableNodeType[] {
+function checksFor(issues: Issue[], id: string): TableNodeType["data"]["checks"] {
+  const mine = issues.filter((i) => i.table === id && i.severity !== "info");
+  if (!mine.length) return undefined;
+  return { severity: mine.some((i) => i.severity === "error") ? "error" : "warning", messages: mine.map((i) => i.message) };
+}
+
+function buildNodes(model: SchemaModel, focus: string | null, hovering: boolean, issues: Issue[] = []): TableNodeType[] {
   const near = neighborsOf(model, focus);
   const fkByTable = new Map<string, string[]>();
   for (const r of model.refs) {
@@ -47,6 +56,7 @@ function buildNodes(model: SchemaModel, focus: string | null, hovering: boolean)
       table: t,
       fkColumns: fkByTable.get(t.id) ?? [],
       state: !focus ? "idle" : near.has(t.id) ? "active" : hovering ? "dim" : "idle",
+      checks: checksFor(issues, t.id),
     },
   }));
 }
@@ -57,22 +67,16 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
   const selected = useSchemaStore((s) => s.selectedTableId);
   const { hoverTable, selectTable, moveTable } = useSchemaStore.getState();
   const focus = hovered ?? selected;
-  const flow = useRef<ReactFlowInstance<TableNodeType, RelationEdgeType> | null>(null);
+  const issues = useLintIssues();
+  const minimap = useLayoutStore((s) => s.minimapOpen);
   const empty = model.tables.length === 0;
-  const wasEmpty = useRef(empty);
-
-  // Frame the diagram when an empty project gets its first tables.
-  useEffect(() => {
-    if (wasEmpty.current && !empty) requestAnimationFrame(() => flow.current?.fitView({ padding: 0.12 }));
-    wasEmpty.current = empty;
-  }, [empty]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState<TableNodeType>(buildNodes(model, null, false));
 
   // Push model/highlight changes into nodes while keeping React Flow's own
   // per-node state (measured size, selection, in-flight drag position).
   useEffect(() => {
-    const fresh = new Map(buildNodes(model, focus, hovered !== null).map((n) => [n.id, n]));
+    const fresh = new Map(buildNodes(model, focus, hovered !== null, issues).map((n) => [n.id, n]));
     setNodes((prev) => {
       const kept = prev
         .filter((n) => fresh.has(n.id))
@@ -80,7 +84,7 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
       const added = [...fresh.values()].filter((n) => !prev.some((p) => p.id === n.id));
       return [...kept, ...added];
     });
-  }, [model, focus, hovered, selected, setNodes]);
+  }, [model, focus, hovered, selected, setNodes, issues]);
 
   const edges = useMemo<RelationEdgeType[]>(() => {
     const pos = new Map(nodes.map((n) => [n.id, n.position.x]));
@@ -129,9 +133,6 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}
-        onInit={(i) => {
-          flow.current = i;
-        }}
         onNodeMouseEnter={(_, n) => hoverTable(n.id)}
         onNodeMouseLeave={() => hoverTable(null)}
         onNodeDragStop={(_, n) => moveTable(n.id, n.position)}
@@ -139,22 +140,21 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
         onPaneClick={() => selectTable(null)}
         nodesConnectable={false}
         forceColorMode={theme}
-        fitView
-        fitViewOptions={{ padding: 0.12 }}
         minZoom={0.2}
         maxZoom={2}
         proOptions={{ hideAttribution: true }}
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1.4} />
-        <Controls position="bottom-left" showInteractive={false} />
-        <MiniMap
+        <AutoFit tableCount={model.tables.length} />
+        <CanvasDock />
+        {minimap && <MiniMap
           position="bottom-right"
           pannable
           zoomable
           nodeBorderRadius={6}
           nodeColor={(n) => (n.data as TableNodeType["data"]).table.color ?? "var(--brand)"}
-          style={{ width: 168, height: 112 }}
-        />
+          style={{ width: 168, height: 112, marginBottom: 68 }}
+        />}
       </ReactFlow>
       {empty && <EmptyCanvas />}
     </div>
@@ -175,14 +175,43 @@ function EmptyCanvas() {
         <div className="space-y-1">
           <h2 className="text-sm font-semibold">Empty diagram</h2>
           <p className="text-xs text-muted-foreground">
-            Writing SQL or DBML to build the diagram is coming next. For now you can start from the sample schema.
+            Write SQL or DBML in the left panel, add a table here, or start from the sample schema.
           </p>
         </div>
-        <Button size="sm" variant="outline" onClick={loadDemo}>
-          <Sparkles className="size-3.5" />
-          Load sample schema
-        </Button>
+        <div className="flex justify-center gap-2">
+          <Button size="sm" onClick={() => useSchemaStore.getState().addTable({ x: 0, y: 0 })}>
+            <Grid2x2Plus className="size-3.5" />
+            Add table
+          </Button>
+          <Button size="sm" variant="outline" onClick={loadDemo}>
+            <Sparkles className="size-3.5" />
+            Sample schema
+          </Button>
+        </div>
       </div>
     </div>
   );
+}
+
+/**
+ * Frames the diagram once the cards have been measured (so the real canvas
+ * size is known), and again when an empty project gets its first tables.
+ */
+function AutoFit({ tableCount }: { tableCount: number }) {
+  const ready = useNodesInitialized();
+  const { fitView } = useReactFlow();
+  const fitted = useRef(false);
+  const wasEmpty = useRef(tableCount === 0);
+  useEffect(() => {
+    if (!ready || tableCount === 0) {
+      if (tableCount === 0) wasEmpty.current = true;
+      return;
+    }
+    if (!fitted.current || wasEmpty.current) {
+      fitted.current = true;
+      wasEmpty.current = false;
+      requestAnimationFrame(() => void fitView({ padding: 0.12, maxZoom: 1 }));
+    }
+  }, [ready, tableCount, fitView]);
+  return null;
 }

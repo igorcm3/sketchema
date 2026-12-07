@@ -57,6 +57,8 @@
     /* Sketchema brand tokens — see docs/brand/BRAND.md */
     --brand: #5b5bf6;
     --brand-amber: #f5a524;
+    --code-type: #b45309;
+    --code-string: #047857;
     --background: #f6f7fb;
     --foreground: #0e1222;
     --card: #ffffff;
@@ -100,6 +102,8 @@
 .dark {
     --brand: #8285ff;
     --brand-amber: #ffb84d;
+    --code-type: #ffb84d;
+    --code-string: #34d399;
     --background: #0b0e1a;
     --foreground: #eef0f8;
     --card: #12162a;

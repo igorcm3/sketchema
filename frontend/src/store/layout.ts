@@ -8,6 +8,8 @@ interface LayoutState {
   setRightOpen: (open: boolean) => void;
   toggleLeft: () => void;
   toggleRight: () => void;
+  minimapOpen: boolean;
+  toggleMinimap: () => void;
 }
 
 export const useLayoutStore = create<LayoutState>()((set) => ({
@@ -17,4 +19,6 @@ export const useLayoutStore = create<LayoutState>()((set) => ({
   setRightOpen: (rightOpen) => set({ rightOpen }),
   toggleLeft: () => set((s) => ({ leftOpen: !s.leftOpen })),
   toggleRight: () => set((s) => ({ rightOpen: !s.rightOpen })),
+  minimapOpen: true,
+  toggleMinimap: () => set((s) => ({ minimapOpen: !s.minimapOpen })),
 }));

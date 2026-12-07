@@ -1,6 +1,6 @@
 import type { Table } from "@sketchema/core";
 import { Handle, type Node, type NodeProps, Position, useUpdateNodeInternals } from "@xyflow/react";
-import { Fingerprint, KeyRound, Link2 } from "lucide-react";
+import { AlertCircle, AlertTriangle, Fingerprint, KeyRound, Link2 } from "lucide-react";
 import { memo, useEffect } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,8 @@ export type TableNodeData = {
   fkColumns: string[];
   /** idle: normal · active: neighbor of hovered/selected · dim: unrelated while hovering */
   state: "idle" | "active" | "dim";
+  /** Worst lint finding (errors and warnings only) with its messages. */
+  checks?: { severity: "error" | "warning"; messages: string[] };
 };
 export type TableNodeType = Node<TableNodeData, "table">;
 
@@ -24,7 +26,7 @@ const handleIds = (col: string) => ({
 export { handleIds };
 
 export const TableNode = memo(function TableNode({ id, data, selected }: NodeProps<TableNodeType>) {
-  const { table, fkColumns, state } = data;
+  const { table, fkColumns, state, checks } = data;
   const color = table.color ?? "var(--brand)";
 
   // Column handles are keyed by name and positioned by row: re-measure them
@@ -54,7 +56,25 @@ export const TableNode = memo(function TableNode({ id, data, selected }: NodePro
           {table.schema && <span className="font-normal text-muted-foreground">{table.schema}.</span>}
           {table.name}
         </span>
-        <span className="ml-auto rounded-md bg-background/60 px-1.5 font-mono text-[10.5px] text-muted-foreground">
+        {checks && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="ml-auto flex shrink-0" data-table-check={checks.severity}>
+                {checks.severity === "error" ? (
+                  <AlertCircle className="size-3.5 text-destructive" aria-label="Schema error" />
+                ) : (
+                  <AlertTriangle className="size-3.5 text-brand-amber" aria-label="Schema warning" />
+                )}
+              </span>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-64">
+              {checks.messages.map((m) => (
+                <p key={m}>{m}</p>
+              ))}
+            </TooltipContent>
+          </Tooltip>
+        )}
+        <span className={cn("rounded-md bg-background/60 px-1.5 font-mono text-[10.5px] text-muted-foreground", !checks && "ml-auto")}>
           {table.columns.length}
         </span>
       </header>

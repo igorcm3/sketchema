@@ -81,7 +81,7 @@ export default function App() {
                   collapsible
                   collapsedSize="0"
                 >
-                  <SqlPanel />
+                  <SqlPanel key={activeId} />
                 </ResizablePanel>
                 <ResizableHandle />
                 <ResizablePanel id="canvas" defaultSize="53" minSize="30">
