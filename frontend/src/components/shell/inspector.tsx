@@ -501,7 +501,7 @@ function TableInspector({ table }: { table: Table }) {
               </Tooltip>
             </div>
             {nameError && <p className="pl-5 text-[11px] text-destructive">{nameError}</p>}
-            <p className="pl-5 text-xs text-muted-foreground">{table.note ?? `${table.columns.length} columns`}</p>
+            <p className="pl-5 text-xs text-muted-foreground">{table.note ?? t("inspector.columnCount", { count: table.columns.length })}</p>
           </div>
 
           {tableIssues.length > 0 && (

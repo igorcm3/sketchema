@@ -232,6 +232,8 @@ export const it: Partial<Record<Key, string>> = {
   "inspector.tables": "Tabelle",
   "inspector.relations": "Relazioni",
   "inspector.columns": "Colonne",
+  "inspector.columnCount_one": "{count} colonna",
+  "inspector.columnCount_other": "{count} colonne",
   "inspector.hint": "Fai clic su una tabella per esaminarla. Passaci sopra con il mouse per seguirne le relazioni.",
   "inspector.color": "Colore della tabella",
   "inspector.colorValue": "Colore {color}",

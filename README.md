@@ -13,7 +13,18 @@ A desktop ER diagram tool that works offline. Open source.</p>
   <img alt="Status: v0 preview" src="https://img.shields.io/badge/status-v0%20preview-f5a524">
 </p>
 
-<p align="center"><img alt="Sketchema app, dark theme" src="docs/screenshot-dark.png" width="900"></p>
+<p align="center">
+  <a href="docs/FEATURES.md"><strong>Features</strong></a> ·
+  <a href="docs/GUIDE.md"><strong>Guide</strong></a> ·
+  <a href="#development"><strong>Development</strong></a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/app-light.png">
+    <img alt="Sketchema: SQL editor, ER diagram and schema checks with quick fixes" src="docs/screenshots/app-dark.png" width="900">
+  </picture>
+</p>
 
 ---
 
@@ -37,6 +48,15 @@ diagram back into SQL. It runs on your machine, needs no account and no internet
 - **Export**: SQL, DBML and PNG.
 - **Languages**: English, Português (Brasil), Español, Français, Deutsch, Italiano, 日本語 and 简体中文. The
   default follows your system; change it in Settings → Preferences → Language.
+
+<table>
+  <tr>
+    <td width="50%"><a href="docs/FEATURES.md#history-and-audit"><img alt="Version history with diff" src="docs/screenshots/history.png"></a><br><sub><b>History and audit:</b> who changed what, with a diff and restore.</sub></td>
+    <td width="50%"><a href="docs/FEATURES.md#schema-checks-and-quick-fixes"><img alt="Schema check with quick fix in the editor" src="docs/screenshots/editor-lint.png"></a><br><sub><b>Schema checks:</b> problems underlined as you type, fixed in one click.</sub></td>
+  </tr>
+</table>
+
+More in [Features](docs/FEATURES.md); how to use it all in the [Guide](docs/GUIDE.md).
 
 Planned for v1: import from a live database (read-only, credentials in your OS keychain), SVG and Markdown
 data dictionary export, installers for macOS, Windows and Linux.
@@ -74,7 +94,7 @@ pnpm test
 wails build     # build/bin
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Screenshots for the docs live in [`docs/screenshots`](docs/screenshots).
 
 ## Cloud sync and web (optional)
 

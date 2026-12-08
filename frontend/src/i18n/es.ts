@@ -232,6 +232,8 @@ export const es: Partial<Record<Key, string>> = {
   "inspector.tables": "Tablas",
   "inspector.relations": "Relaciones",
   "inspector.columns": "Columnas",
+  "inspector.columnCount_one": "{count} columna",
+  "inspector.columnCount_other": "{count} columnas",
   "inspector.hint": "Haz clic en una tabla del lienzo para inspeccionarla. Pasa el ratón para ver sus relaciones.",
   "inspector.color": "Color de la tabla",
   "inspector.colorValue": "Color {color}",

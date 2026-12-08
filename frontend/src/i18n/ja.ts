@@ -225,6 +225,7 @@ export const ja: Partial<Record<Key, string>> = {
   "inspector.tables": "テーブル",
   "inspector.relations": "リレーション",
   "inspector.columns": "カラム",
+  "inspector.columnCount_other": "{count} カラム",
   "inspector.hint": "キャンバス上のテーブルをクリックすると詳細を表示します。ホバーするとリレーションをたどれます。",
   "inspector.color": "テーブルの色",
   "inspector.colorValue": "色 {color}",

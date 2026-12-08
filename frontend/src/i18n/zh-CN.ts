@@ -225,6 +225,7 @@ export const zhCN: Partial<Record<Key, string>> = {
   "inspector.tables": "表",
   "inspector.relations": "关系",
   "inspector.columns": "列",
+  "inspector.columnCount_other": "{count} 列",
   "inspector.hint": "点击画布上的表以查看详情。悬停可追踪它的关系。",
   "inspector.color": "表颜色",
   "inspector.colorValue": "颜色 {color}",

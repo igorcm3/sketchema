@@ -232,6 +232,8 @@ export const ptBR: Partial<Record<Key, string>> = {
   "inspector.tables": "Tabelas",
   "inspector.relations": "Relações",
   "inspector.columns": "Colunas",
+  "inspector.columnCount_one": "{count} coluna",
+  "inspector.columnCount_other": "{count} colunas",
   "inspector.hint": "Clique numa tabela no canvas para inspecioná-la. Passe o mouse para ver as relações.",
   "inspector.color": "Cor da tabela",
   "inspector.colorValue": "Cor {color}",

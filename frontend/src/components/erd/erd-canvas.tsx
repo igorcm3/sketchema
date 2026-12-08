@@ -98,7 +98,12 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
     setNodes((prev) => {
       const kept = prev
         .filter((n) => fresh.has(n.id))
-        .map((n) => ({ ...n, data: fresh.get(n.id)!.data, selected: !exporting && n.id === selected }));
+        .map((n) => {
+          const f = fresh.get(n.id)!;
+          // The model owns positions (undo, restore, sync) except while the user drags the node.
+          const moved = !n.dragging && (n.position.x !== f.position.x || n.position.y !== f.position.y);
+          return { ...n, ...(moved && { position: f.position }), data: f.data, selected: !exporting && n.id === selected };
+        });
       const added = [...fresh.values()].filter((n) => !prev.some((p) => p.id === n.id));
       return [...kept, ...added];
     });

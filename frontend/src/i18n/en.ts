@@ -231,6 +231,8 @@ export const en = {
   "inspector.tables": "Tables",
   "inspector.relations": "Relations",
   "inspector.columns": "Columns",
+  "inspector.columnCount_one": "{count} column",
+  "inspector.columnCount_other": "{count} columns",
   "inspector.hint": "Click a table on the canvas to inspect it. Hover to trace its relations.",
   "inspector.color": "Table color",
   "inspector.colorValue": "Color {color}",
