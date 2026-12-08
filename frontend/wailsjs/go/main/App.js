@@ -10,6 +10,10 @@ export function CreateProject(arg1, arg2) {
   return window['go']['main']['App']['CreateProject'](arg1, arg2);
 }
 
+export function DataPath() {
+  return window['go']['main']['App']['DataPath']();
+}
+
 export function DeleteProject(arg1) {
   return window['go']['main']['App']['DeleteProject'](arg1);
 }
@@ -18,12 +22,24 @@ export function GetProject(arg1) {
   return window['go']['main']['App']['GetProject'](arg1);
 }
 
+export function GetSetting(arg1) {
+  return window['go']['main']['App']['GetSetting'](arg1);
+}
+
 export function GetWorkspace() {
   return window['go']['main']['App']['GetWorkspace']();
 }
 
+export function ListAllProjects() {
+  return window['go']['main']['App']['ListAllProjects']();
+}
+
 export function ListProjects() {
   return window['go']['main']['App']['ListProjects']();
+}
+
+export function PutProject(arg1) {
+  return window['go']['main']['App']['PutProject'](arg1);
 }
 
 export function RenameProject(arg1, arg2) {
@@ -36,6 +52,10 @@ export function SaveFile(arg1, arg2, arg3, arg4) {
 
 export function SaveProject(arg1, arg2) {
   return window['go']['main']['App']['SaveProject'](arg1, arg2);
+}
+
+export function SetSetting(arg1, arg2) {
+  return window['go']['main']['App']['SetSetting'](arg1, arg2);
 }
 
 export function SetWorkspace(arg1) {

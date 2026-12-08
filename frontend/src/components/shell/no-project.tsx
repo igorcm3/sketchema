@@ -1,6 +1,7 @@
 import { FolderOpen, Plus } from "lucide-react";
 import { LogoMark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
+import { timeAgo } from "@/lib/time";
 import { useProjectsStore } from "@/store/projects";
 
 /** Shown when every project tab is closed. */
@@ -32,7 +33,7 @@ export function NoProject() {
                 <FolderOpen className="size-3.5 text-muted-foreground" />
                 <span className="truncate">{m.name}</span>
                 <span className="ml-auto text-[11px] text-muted-foreground">
-                  {new Date(m.updatedAt).toLocaleDateString()}
+                  {timeAgo(m.updatedAt)}
                 </span>
               </button>
             ))}

@@ -5,6 +5,13 @@ export interface ProjectMeta {
   name: string;
   createdAt: string;
   updatedAt: string;
+  /** Set on tombstones: deleted projects are remembered so the deletion syncs. */
+  deletedAt?: string;
+}
+
+/** A project as it travels between devices: the model stays serialized. */
+export interface WireProject extends ProjectMeta {
+  model: string;
 }
 
 export interface Project extends ProjectMeta {
@@ -30,6 +37,15 @@ export interface ProjectsRepo {
   remove(id: string): Promise<void>;
   getWorkspace(): Promise<Workspace>;
   setWorkspace(ws: Workspace): Promise<void>;
+  /** Live projects and tombstones, for sync. */
+  listAll(): Promise<ProjectMeta[]>;
+  /** Stores a copy from the cloud if it is newer than the local one; returns what is stored now. */
+  put(p: WireProject): Promise<ProjectMeta>;
+  /** Small local settings (cloud session, preferences that belong to this device). */
+  getSetting(key: string): Promise<string>;
+  setSetting(key: string, value: string): Promise<void>;
+  /** Where data is kept, for the settings screen. */
+  location(): Promise<string>;
 }
 
 type WailsApp = {
@@ -41,6 +57,11 @@ type WailsApp = {
   DeleteProject(id: string): Promise<void>;
   GetWorkspace(): Promise<{ openIds: string[] | null; activeId: string }>;
   SetWorkspace(ws: Workspace): Promise<void>;
+  ListAllProjects(): Promise<ProjectMeta[] | null>;
+  PutProject(p: WireProject): Promise<ProjectMeta>;
+  GetSetting(key: string): Promise<string>;
+  SetSetting(key: string, value: string): Promise<void>;
+  DataPath(): Promise<string>;
 };
 
 function wailsApp(): WailsApp | undefined {
@@ -63,21 +84,36 @@ function wailsRepo(app: WailsApp): ProjectsRepo {
       return { openIds: ws.openIds ?? [], activeId: ws.activeId ?? "" };
     },
     setWorkspace: (ws) => app.SetWorkspace(ws),
+    listAll: async () => (await app.ListAllProjects()) ?? [],
+    put: (p) => app.PutProject(p),
+    getSetting: (key) => app.GetSetting(key),
+    setSetting: (key, value) => app.SetSetting(key, value),
+    location: () => app.DataPath(),
   };
+}
+
+/** Milliseconds since epoch for an RFC 3339 timestamp with any number of fraction digits. */
+export function parseTime(iso: string): number {
+  return Date.parse(iso.replace(/(\.\d{3})\d+/, "$1"));
 }
 
 const LS_KEY = "sketchema-projects";
 const LS_WS = "sketchema-workspace";
+const LS_SETTINGS = "sketchema-settings";
+
+type Stored = Project & { deletedAt?: string };
 
 function localRepo(): ProjectsRepo {
-  const read = (): Record<string, Project> => JSON.parse(localStorage.getItem(LS_KEY) ?? "{}");
-  const write = (all: Record<string, Project>) => localStorage.setItem(LS_KEY, JSON.stringify(all));
+  const read = (): Record<string, Stored> => JSON.parse(localStorage.getItem(LS_KEY) ?? "{}");
+  const write = (all: Record<string, Stored>) => localStorage.setItem(LS_KEY, JSON.stringify(all));
   const now = () => new Date().toISOString();
-  const must = (all: Record<string, Project>, id: string) => {
+  const must = (all: Record<string, Stored>, id: string) => {
     const p = all[id];
-    if (!p) throw new Error("project not found");
+    if (!p || p.deletedAt) throw new Error("project not found");
     return p;
   };
+  const meta = ({ model: _m, ...m }: Stored): ProjectMeta => m;
+  const settings = (): Record<string, string> => JSON.parse(localStorage.getItem(LS_SETTINGS) ?? "{}");
   const cleanName = (name: string) => {
     const n = name.trim().slice(0, 120);
     if (!n) throw new Error("project name is empty");
@@ -86,8 +122,10 @@ function localRepo(): ProjectsRepo {
   return {
     list: async () =>
       Object.values(read())
-        .map(({ model: _m, ...meta }) => meta)
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+        .filter((p) => !p.deletedAt)
+        .map(meta)
+        .sort((a, b) => parseTime(b.updatedAt) - parseTime(a.updatedAt)),
+    listAll: async () => Object.values(read()).map(meta),
     get: async (id) => structuredClone(must(read(), id)),
     create: async (name, model) => {
       const all = read();
@@ -95,8 +133,7 @@ function localRepo(): ProjectsRepo {
       const p: Project = { id: crypto.randomUUID(), name: cleanName(name), createdAt: t, updatedAt: t, model };
       all[p.id] = p;
       write(all);
-      const { model: _m, ...meta } = p;
-      return meta;
+      return meta(p);
     },
     rename: async (id, name) => {
       const all = read();
@@ -110,10 +147,27 @@ function localRepo(): ProjectsRepo {
     },
     remove: async (id) => {
       const all = read();
-      must(all, id);
-      delete all[id];
+      const t = now();
+      Object.assign(must(all, id), { model: {}, deletedAt: t, updatedAt: t });
       write(all);
     },
+    put: async (p) => {
+      const all = read();
+      const cur = all[p.id];
+      if (cur && parseTime(cur.updatedAt) >= parseTime(p.updatedAt)) return meta(cur);
+      const { model, ...m } = p;
+      all[p.id] = { ...m, model: p.deletedAt ? ({} as SchemaModel) : (JSON.parse(model) as SchemaModel) };
+      write(all);
+      return meta(all[p.id]);
+    },
+    getSetting: async (key) => settings()[key] ?? "",
+    setSetting: async (key, value) => {
+      const all = settings();
+      if (value) all[key] = value;
+      else delete all[key];
+      localStorage.setItem(LS_SETTINGS, JSON.stringify(all));
+    },
+    location: async () => "This browser (local storage)",
     getWorkspace: async () => JSON.parse(localStorage.getItem(LS_WS) ?? '{"openIds":[],"activeId":""}'),
     setWorkspace: async (ws) => localStorage.setItem(LS_WS, JSON.stringify(ws)),
   };

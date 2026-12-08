@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
 /**
  * How relation labels show on the canvas.
@@ -20,11 +21,17 @@ interface ViewState {
   setExportOpen: (open: boolean) => void;
 }
 
-export const useViewStore = create<ViewState>()((set) => ({
-  labels: "focus",
-  setLabels: (labels) => set({ labels }),
-  exporting: null,
-  setExporting: (exporting) => set({ exporting }),
-  exportOpen: false,
-  setExportOpen: (exportOpen) => set({ exportOpen }),
-}));
+export const useViewStore = create<ViewState>()(
+  persist(
+    (set) => ({
+      labels: "focus",
+      setLabels: (labels) => set({ labels }),
+      exporting: null,
+      setExporting: (exporting) => set({ exporting }),
+      exportOpen: false,
+      setExportOpen: (exportOpen) => set({ exportOpen }),
+    }),
+    // Only the label preference is remembered.
+    { name: "sketchema-view", partialize: (s) => ({ labels: s.labels }) },
+  ),
+);

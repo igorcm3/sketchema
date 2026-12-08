@@ -6,12 +6,16 @@ import { PanelToggle } from "@/components/shell/panel-toggle";
 import { NoProject } from "@/components/shell/no-project";
 import { SqlPanel } from "@/components/shell/sql-panel";
 import { StatusBar } from "@/components/shell/status-bar";
+import { ProjectLoading } from "@/components/shell/project-loading";
+import { SettingsDialog } from "@/components/shell/settings-dialog";
 import { Toaster } from "@/components/shell/toaster";
 import { TopBar } from "@/components/shell/top-bar";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useLayoutStore } from "@/store/layout";
+import { useAccountStore } from "@/store/account";
 import { useProjectsStore } from "@/store/projects";
+import { useSettingsDialog } from "@/store/settings-dialog";
 import { useSchemaStore } from "@/store/schema";
 import { useResolvedTheme } from "@/store/theme";
 
@@ -41,7 +45,7 @@ export default function App() {
   const activeId = useProjectsStore((s) => s.activeId);
 
   useEffect(() => {
-    void useProjectsStore.getState().init();
+    void useProjectsStore.getState().init().then(() => useAccountStore.getState().init());
   }, []);
 
   // Selecting a table always reveals the inspector.
@@ -52,6 +56,11 @@ export default function App() {
   // ⌘B toggles the SQL panel, ⌥⌘B the inspector (Ctrl on Windows/Linux).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === ",") {
+        e.preventDefault();
+        useSettingsDialog.getState().show("preferences");
+        return;
+      }
       if (!(e.metaKey || e.ctrlKey) || e.code !== "KeyB") return;
       e.preventDefault();
       if (e.altKey) toggleRight();
@@ -101,11 +110,13 @@ export default function App() {
                   <Inspector />
                 </ResizablePanel>
               </ResizablePanelGroup>
+              <ProjectLoading />
             </>
           )}
         </div>
         <StatusBar />
         <Toaster />
+        <SettingsDialog />
       </div>
     </TooltipProvider>
   );

@@ -6,18 +6,28 @@ export function AppVersion():Promise<string>;
 
 export function CreateProject(arg1:string,arg2:string):Promise<store.ProjectMeta>;
 
+export function DataPath():Promise<string>;
+
 export function DeleteProject(arg1:string):Promise<void>;
 
 export function GetProject(arg1:string):Promise<store.Project>;
 
+export function GetSetting(arg1:string):Promise<string>;
+
 export function GetWorkspace():Promise<store.Workspace>;
 
+export function ListAllProjects():Promise<Array<store.ProjectMeta>>;
+
 export function ListProjects():Promise<Array<store.ProjectMeta>>;
+
+export function PutProject(arg1:store.Project):Promise<store.ProjectMeta>;
 
 export function RenameProject(arg1:string,arg2:string):Promise<void>;
 
 export function SaveFile(arg1:string,arg2:string,arg3:string,arg4:string):Promise<string>;
 
 export function SaveProject(arg1:string,arg2:string):Promise<void>;
+
+export function SetSetting(arg1:string,arg2:string):Promise<void>;
 
 export function SetWorkspace(arg1:store.Workspace):Promise<void>;

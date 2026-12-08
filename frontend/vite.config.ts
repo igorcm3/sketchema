@@ -37,6 +37,8 @@ function trimDbmlParsers(): Plugin {
 export default defineConfig({
   plugins: [trimDbmlParsers(), react(), tailwindcss()],
   build: { chunkSizeWarningLimit: 2000 },
+  // In the browser dev server, /api goes to a local `go run ./cmd/sketchema-server`.
+  server: { proxy: { "/api": process.env.SKETCHEMA_API_PROXY ?? "http://localhost:8080" } },
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
   },

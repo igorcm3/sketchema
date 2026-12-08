@@ -1,4 +1,5 @@
-import { Check, FolderOpen, Pencil, Plus, Trash2, X } from "lucide-react";
+import { TABLE_PALETTE } from "@sketchema/core";
+import { Check, FolderOpen, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,14 +27,23 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ProjectMeta } from "@/lib/projects-repo";
+import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { useProjectsStore } from "@/store/projects";
+
+/** A stable accent per project, so tabs are told apart at a glance. */
+export function projectColor(id: string): string {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return TABLE_PALETTE[h % TABLE_PALETTE.length];
+}
 
 /** One tab per open project. Double-click a tab to rename it. */
 export function ProjectTabs() {
   const metas = useProjectsStore((s) => s.metas);
   const openIds = useProjectsStore((s) => s.openIds);
   const activeId = useProjectsStore((s) => s.activeId);
+  const loadingId = useProjectsStore((s) => s.loadingId);
   const { activate, newProject, closeTab } = useProjectsStore.getState();
   const [renaming, setRenaming] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<ProjectMeta | null>(null);
@@ -42,12 +52,13 @@ export function ProjectTabs() {
 
   return (
     <div className="flex min-w-0 items-center gap-1">
-      <div role="tablist" aria-label="Projects" className="no-scrollbar flex min-w-0 items-center gap-1 overflow-x-auto">
+      <div role="tablist" aria-label="Projects" className="no-scrollbar flex min-w-0 items-center gap-0.5 overflow-x-auto py-1">
         {open.map((p) => (
           <ProjectTab
             key={p.id}
             project={p}
-            active={p.id === activeId}
+            active={loadingId ? p.id === loadingId : p.id === activeId}
+            loading={p.id === loadingId}
             renaming={renaming === p.id}
             onActivate={() => void activate(p.id)}
             onStartRename={() => setRenaming(p.id)}
@@ -80,6 +91,7 @@ export function ProjectTabs() {
 function ProjectTab({
   project,
   active,
+  loading,
   renaming,
   onActivate,
   onStartRename,
@@ -89,6 +101,7 @@ function ProjectTab({
 }: {
   project: ProjectMeta;
   active: boolean;
+  loading: boolean;
   renaming: boolean;
   onActivate: () => void;
   onStartRename: () => void;
@@ -98,46 +111,62 @@ function ProjectTab({
 }) {
   return (
     <ContextMenu>
-      <ContextMenuTrigger asChild>
-        <div
-          role="tab"
-          aria-selected={active}
-          data-project-id={project.id}
-          title={project.name}
-          onMouseDown={(e) => e.button === 1 && (e.preventDefault(), onClose())}
-          onClick={onActivate}
-          onDoubleClick={(e) => {
-            e.stopPropagation();
-            onStartRename();
-          }}
-          className={cn(
-            "app-no-drag group relative flex h-7 max-w-[200px] shrink-0 cursor-default items-center gap-1.5 rounded-md pr-1 pl-2.5 text-[13px] transition-colors select-none",
-            active
-              ? "bg-background text-foreground shadow-xs ring-1 ring-border"
-              : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
-          )}
-        >
-          {renaming ? (
-            <RenameInput project={project} onDone={onEndRename} />
-          ) : (
-            <span className="truncate">{project.name}</span>
-          )}
-          <button
-            type="button"
-            aria-label={`Close ${project.name}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onClose();
-            }}
-            className={cn(
-              "flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground",
-              active ? "opacity-100" : "opacity-0 group-hover:opacity-100",
-            )}
-          >
-            <X className="size-3" />
-          </button>
-        </div>
-      </ContextMenuTrigger>
+      <Tooltip delayDuration={700}>
+        <ContextMenuTrigger asChild>
+          <TooltipTrigger asChild>
+            <div
+              role="tab"
+              aria-selected={active}
+              aria-busy={loading || undefined}
+              data-project-id={project.id}
+              onMouseDown={(e) => e.button === 1 && (e.preventDefault(), onClose())}
+              onClick={onActivate}
+              onDoubleClick={(e) => {
+                e.stopPropagation();
+                onStartRename();
+              }}
+              className={cn(
+                "app-no-drag group relative flex h-8 max-w-[220px] min-w-[96px] shrink-0 cursor-default items-center gap-2 rounded-lg pr-1 pl-2.5 text-[13px] transition-[background-color,color,box-shadow] duration-150 select-none",
+                active
+                  ? "bg-background font-medium text-foreground shadow-sm ring-1 ring-border"
+                  : "text-muted-foreground hover:bg-foreground/[0.045] hover:text-foreground",
+              )}
+            >
+              {loading ? (
+                <Loader2 className="size-3 shrink-0 animate-spin text-primary" aria-label="Opening" />
+              ) : (
+                <span
+                  className={cn("size-2 shrink-0 rounded-full transition-opacity", !active && "opacity-60 group-hover:opacity-100")}
+                  style={{ background: projectColor(project.id) }}
+                />
+              )}
+              {renaming ? (
+                <RenameInput project={project} onDone={onEndRename} />
+              ) : (
+                <span className="min-w-0 flex-1 truncate">{project.name}</span>
+              )}
+              <button
+                type="button"
+                aria-label={`Close ${project.name}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onClose();
+                }}
+                className={cn(
+                  "flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-opacity hover:bg-muted hover:text-foreground",
+                  active ? "opacity-70 hover:opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+                )}
+              >
+                <X className="size-3" />
+              </button>
+            </div>
+          </TooltipTrigger>
+        </ContextMenuTrigger>
+        <TooltipContent side="bottom" className="flex flex-col gap-0.5">
+          <span className="font-medium">{project.name}</span>
+          <span className="opacity-70">Edited {timeAgo(project.updatedAt)} · double-click to rename</span>
+        </TooltipContent>
+      </Tooltip>
       <ContextMenuContent className="w-44">
         <ContextMenuItem onSelect={onStartRename}>
           <Pencil className="size-3.5" />
@@ -226,7 +255,11 @@ function AllProjectsMenu({ onDelete }: { onDelete: (p: ProjectMeta) => void }) {
         <div className="max-h-72 overflow-y-auto">
           {metas.map((m) => (
             <DropdownMenuItem key={m.id} onSelect={() => void activate(m.id)} className="group">
-              <span className="truncate">{m.name}</span>
+              <span className="size-2 shrink-0 rounded-full" style={{ background: projectColor(m.id) }} />
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate">{m.name}</span>
+                <span className="text-[11px] text-muted-foreground">Edited {timeAgo(m.updatedAt)}</span>
+              </span>
               {openIds.includes(m.id) && <Check className="size-3.5 text-muted-foreground" />}
               <button
                 type="button"

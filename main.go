@@ -1,16 +1,13 @@
 package main
 
 import (
-	"embed"
-
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/options/mac"
-)
 
-//go:embed all:frontend/dist
-var assets embed.FS
+	"sketchema/frontend"
+)
 
 func main() {
 	app := NewApp()
@@ -22,7 +19,7 @@ func main() {
 		MinWidth:  1024,
 		MinHeight: 640,
 		AssetServer: &assetserver.Options{
-			Assets: assets,
+			Assets: frontend.Assets(),
 		},
 		// Matches the dark theme background (#0b0e1a) to avoid a flash on launch.
 		BackgroundColour: &options.RGBA{R: 11, G: 14, B: 26, A: 255},

@@ -16,6 +16,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { useSchemaStore } from "@/store/schema";
 import { type ThemePref, useThemeStore } from "@/store/theme";
+import { AccountMenu } from "./account-menu";
 import { ExportMenu } from "./export-menu";
 import { ProjectTabs } from "./project-tabs";
 
@@ -104,6 +105,7 @@ export function TopBar({ resolvedTheme }: { resolvedTheme: "light" | "dark" }) {
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+        <AccountMenu />
       </div>
     </header>
   );

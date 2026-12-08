@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+build/bin
+data
+.git
+.github
+openspec
+docs
+*.log
+.env*

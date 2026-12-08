@@ -13,14 +13,16 @@ import {
   useReactFlow,
   useNodesState,
 } from "@xyflow/react";
-import { Sparkles, Table2, Grid2x2Plus } from "lucide-react";
+import { Grid2x2Plus, Loader2, Sparkles, Table2 } from "lucide-react";
 import "@xyflow/react/dist/style.css";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { demoSchema } from "@/demo/schema";
 import { useLayoutStore } from "@/store/layout";
 import { useLintIssues } from "@/store/lint";
 import { useRelationDialog } from "@/store/relation-dialog";
+import { notifyProjectShown } from "@/store/projects";
 import { useSchemaStore } from "@/store/schema";
 import { useViewStore } from "@/store/view";
 import { CanvasDock } from "./canvas-dock";
@@ -79,6 +81,11 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
   const issues = useLintIssues();
   const minimap = useLayoutStore((s) => s.minimapOpen);
   const empty = model.tables.length === 0;
+  // Cards stay hidden until they are measured and framed, so a project appears in place instead of jumping.
+  const [framed, setFramed] = useState(empty);
+  useEffect(() => {
+    if (framed) notifyProjectShown();
+  }, [framed]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState<TableNodeType>(buildNodes(model, null, false));
 
@@ -157,7 +164,13 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
 
   return (
     <div className="relative h-full w-full">
+      {!framed && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center" aria-busy="true">
+          <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="Loading diagram" />
+        </div>
+      )}
       <ReactFlow<TableNodeType, RelationEdgeType>
+        className={cn("transition-opacity duration-300", framed ? "opacity-100" : "opacity-0")}
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
@@ -182,7 +195,7 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
         proOptions={{ hideAttribution: true }}
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1.4} />
-        <AutoFit tableCount={model.tables.length} />
+        <AutoFit tableCount={model.tables.length} onFramed={() => setFramed(true)} />
         <CanvasDock />
         <ExportDialog />
         {minimap && <MiniMap
@@ -236,7 +249,7 @@ function EmptyCanvas() {
  * Frames the diagram once the cards have been measured (so the real canvas
  * size is known), and again when an empty project gets its first tables.
  */
-function AutoFit({ tableCount }: { tableCount: number }) {
+function AutoFit({ tableCount, onFramed }: { tableCount: number; onFramed: () => void }) {
   const ready = useNodesInitialized();
   const { fitView } = useReactFlow();
   const fitted = useRef(false);
@@ -249,8 +262,11 @@ function AutoFit({ tableCount }: { tableCount: number }) {
     if (!fitted.current || wasEmpty.current) {
       fitted.current = true;
       wasEmpty.current = false;
-      requestAnimationFrame(() => void fitView({ padding: 0.12, maxZoom: 1 }));
+      requestAnimationFrame(() => {
+        void fitView({ padding: 0.12, maxZoom: 1 });
+        requestAnimationFrame(onFramed);
+      });
     }
-  }, [ready, tableCount, fitView]);
+  }, [ready, tableCount, fitView, onFramed]);
   return null;
 }

@@ -68,6 +68,34 @@ wails build     # build/bin
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Cloud sync and web (optional)
+
+Sketchema works fully offline and signed out. Signing in (avatar → Settings → Account) keeps a copy of each project on a Sketchema server and syncs it between devices: the newest edit wins, and deletions sync too.
+
+The server is the same Go code as the desktop app (`internal/store`, SQLite) plus accounts and an HTTP API, and it also serves the web build of the app:
+
+```bash
+pnpm --dir frontend build            # the server embeds frontend/dist
+go run ./cmd/sketchema-server        # http://localhost:8080
+pnpm --dir frontend dev              # web app on :5173, proxies /api to :8080
+```
+
+Or as a container:
+
+```bash
+docker build -t sketchema .
+docker run -p 8080:8080 -v sketchema-data:/data sketchema
+```
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `SKETCHEMA_ADDR` | `:8080` | Listen address |
+| `SKETCHEMA_DB` | `data/sketchema.db` | SQLite database file |
+| `SKETCHEMA_ALLOWED_ORIGINS` | | Extra CORS origins, comma separated (the desktop app and local dev are always allowed) |
+| `SKETCHEMA_TRUST_PROXY` | | `1` to read the client IP from `X-Forwarded-For` (behind a reverse proxy) |
+
+The desktop app talks to `http://localhost:8080` by default; change it in Settings → Preferences → Cloud server, or build with `VITE_SKETCHEMA_CLOUD=https://…`. Put the server behind HTTPS in production: tokens are sent as `Authorization: Bearer` headers.
+
 ## License
 
 [AGPL-3.0](LICENSE). Contributions require accepting the [CLA](CLA.md).

@@ -26,6 +26,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - run: pnpm --dir frontend build
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      # The server embeds frontend/dist, so it is built after the frontend.
+      - run: go vet ./internal/... ./cmd/... ./frontend
+      - run: go test ./internal/...
+      - run: go build -o /dev/null ./cmd/sketchema-server
 
   desktop:
     name: Desktop build (${{ matrix.os }})

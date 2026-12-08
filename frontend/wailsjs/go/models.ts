@@ -5,6 +5,7 @@ export namespace store {
 	    name: string;
 	    createdAt: string;
 	    updatedAt: string;
+	    deletedAt?: string;
 	    model: string;
 	
 	    static createFrom(source: any = {}) {
@@ -17,6 +18,7 @@ export namespace store {
 	        this.name = source["name"];
 	        this.createdAt = source["createdAt"];
 	        this.updatedAt = source["updatedAt"];
+	        this.deletedAt = source["deletedAt"];
 	        this.model = source["model"];
 	    }
 	}
@@ -25,6 +27,7 @@ export namespace store {
 	    name: string;
 	    createdAt: string;
 	    updatedAt: string;
+	    deletedAt?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new ProjectMeta(source);
@@ -36,6 +39,7 @@ export namespace store {
 	        this.name = source["name"];
 	        this.createdAt = source["createdAt"];
 	        this.updatedAt = source["updatedAt"];
+	        this.deletedAt = source["deletedAt"];
 	    }
 	}
 	export class Workspace {

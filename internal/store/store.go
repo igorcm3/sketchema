@@ -1,4 +1,6 @@
-// Package store persists Sketchema projects in a local SQLite database (offline-first).
+// Package store persists Sketchema data in SQLite. The same code backs the
+// desktop app (one local file, projects owned by LocalOwner) and the web
+// server (one shared file, projects owned by user ids, plus users and sessions).
 package store
 
 import (
@@ -11,26 +13,18 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	_ "modernc.org/sqlite" // pure Go driver: no CGO, easy cross-compilation
 )
 
-// ErrNotFound is returned when a project id does not exist.
-var ErrNotFound = errors.New("project not found")
+// ErrNotFound is returned when a record does not exist (or belongs to someone else).
+var ErrNotFound = errors.New("not found")
 
-// ProjectMeta is a project without its schema model, for listings and tabs.
-type ProjectMeta struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	CreatedAt string `json:"createdAt"`
-	UpdatedAt string `json:"updatedAt"`
-}
+// InvalidError reports input the store refuses (bad name, model, id or timestamp).
+type InvalidError struct{ Msg string }
 
-// Project is a project with its schema model serialized as JSON.
-type Project struct {
-	ProjectMeta
-	Model string `json:"model"`
-}
+func (e *InvalidError) Error() string { return e.Msg }
+
+func invalid(msg string) error { return &InvalidError{msg} }
 
 // Workspace is the set of open project tabs and the active one.
 type Workspace struct {
@@ -43,10 +37,8 @@ type Store struct {
 	db *sql.DB
 }
 
-const schemaVersion = 1
-
 var migrations = []string{
-	// v1
+	// v1: local projects and key/value settings
 	`CREATE TABLE projects (
 		id         TEXT PRIMARY KEY,
 		name       TEXT NOT NULL,
@@ -58,6 +50,38 @@ var migrations = []string{
 		key   TEXT PRIMARY KEY,
 		value TEXT NOT NULL
 	);`,
+	// v2: owners and tombstones (for sync), users and sessions (for the server)
+	`ALTER TABLE projects ADD COLUMN owner_id TEXT NOT NULL DEFAULT '';
+	ALTER TABLE projects ADD COLUMN deleted_at TEXT NOT NULL DEFAULT '';
+	CREATE INDEX projects_owner_updated ON projects (owner_id, updated_at);
+	CREATE TABLE users (
+		id            TEXT PRIMARY KEY,
+		email         TEXT NOT NULL UNIQUE COLLATE NOCASE,
+		name          TEXT NOT NULL,
+		password_hash TEXT NOT NULL,
+		created_at    TEXT NOT NULL,
+		updated_at    TEXT NOT NULL
+	);
+	CREATE TABLE sessions (
+		token_hash TEXT PRIMARY KEY,
+		user_id    TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+		user_agent TEXT NOT NULL DEFAULT '',
+		created_at TEXT NOT NULL,
+		expires_at TEXT NOT NULL
+	);
+	CREATE INDEX sessions_user ON sessions (user_id);`,
+	// v3: pad timestamps written by v1 (RFC 3339, variable fraction) to the fixed width, so they sort as text
+	`UPDATE projects SET
+	created_at = CASE
+		WHEN length(created_at) = 30 OR created_at NOT LIKE '%Z' THEN created_at
+		WHEN instr(created_at, '.') = 0 THEN substr(created_at, 1, 19) || '.000000000Z'
+		ELSE substr(created_at, 1, 20) || substr(substr(created_at, 21, length(created_at) - 21) || '000000000', 1, 9) || 'Z'
+	END,
+	updated_at = CASE
+		WHEN length(updated_at) = 30 OR updated_at NOT LIKE '%Z' THEN updated_at
+		WHEN instr(updated_at, '.') = 0 THEN substr(updated_at, 1, 19) || '.000000000Z'
+		ELSE substr(updated_at, 1, 20) || substr(substr(updated_at, 21, length(updated_at) - 21) || '000000000', 1, 9) || 'Z'
+	END;`,
 }
 
 // DefaultPath returns the database path inside the user's config directory,
@@ -97,7 +121,7 @@ func (s *Store) migrate() error {
 	if err := s.db.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil {
 		return err
 	}
-	for v := version; v < schemaVersion; v++ {
+	for v := version; v < len(migrations); v++ {
 		tx, err := s.db.Begin()
 		if err != nil {
 			return err
@@ -117,106 +141,29 @@ func (s *Store) migrate() error {
 	return nil
 }
 
-func now() string { return time.Now().UTC().Format(time.RFC3339Nano) }
+func now() string { return formatTime(time.Now()) }
+
+// timeLayout is RFC 3339 with a fixed-width fraction, so stored timestamps sort as text.
+const timeLayout = "2006-01-02T15:04:05.000000000Z07:00"
+
+func formatTime(t time.Time) string { return t.UTC().Format(timeLayout) }
 
 func cleanName(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return "", errors.New("project name cannot be empty")
+		return "", invalid("project name cannot be empty")
 	}
 	if len([]rune(name)) > 120 {
-		return "", errors.New("project name is too long (max 120 characters)")
+		return "", invalid("project name is too long (max 120 characters)")
 	}
 	return name, nil
 }
 
 func checkModel(model string) error {
 	if !json.Valid([]byte(model)) {
-		return errors.New("model is not valid JSON")
+		return invalid("model is not valid JSON")
 	}
 	return nil
-}
-
-// ListProjects returns all projects, most recently updated first.
-func (s *Store) ListProjects() ([]ProjectMeta, error) {
-	rows, err := s.db.Query(`SELECT id, name, created_at, updated_at FROM projects ORDER BY updated_at DESC`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []ProjectMeta{}
-	for rows.Next() {
-		var p ProjectMeta
-		if err := rows.Scan(&p.ID, &p.Name, &p.CreatedAt, &p.UpdatedAt); err != nil {
-			return nil, err
-		}
-		out = append(out, p)
-	}
-	return out, rows.Err()
-}
-
-// GetProject returns a project with its model.
-func (s *Store) GetProject(id string) (Project, error) {
-	var p Project
-	err := s.db.QueryRow(`SELECT id, name, model, created_at, updated_at FROM projects WHERE id = ?`, id).
-		Scan(&p.ID, &p.Name, &p.Model, &p.CreatedAt, &p.UpdatedAt)
-	if errors.Is(err, sql.ErrNoRows) {
-		return p, ErrNotFound
-	}
-	return p, err
-}
-
-// CreateProject stores a new project with a random UUID (also its future share id).
-func (s *Store) CreateProject(name, model string) (ProjectMeta, error) {
-	name, err := cleanName(name)
-	if err != nil {
-		return ProjectMeta{}, err
-	}
-	if err := checkModel(model); err != nil {
-		return ProjectMeta{}, err
-	}
-	ts := now()
-	p := ProjectMeta{ID: uuid.NewString(), Name: name, CreatedAt: ts, UpdatedAt: ts}
-	_, err = s.db.Exec(`INSERT INTO projects (id, name, model, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`,
-		p.ID, p.Name, model, p.CreatedAt, p.UpdatedAt)
-	return p, err
-}
-
-func (s *Store) exec1(query string, args ...any) error {
-	res, err := s.db.Exec(query, args...)
-	if err != nil {
-		return err
-	}
-	n, err := res.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if n == 0 {
-		return ErrNotFound
-	}
-	return nil
-}
-
-// RenameProject changes a project's name.
-func (s *Store) RenameProject(id, name string) error {
-	name, err := cleanName(name)
-	if err != nil {
-		return err
-	}
-	return s.exec1(`UPDATE projects SET name = ?, updated_at = ? WHERE id = ?`, name, now(), id)
-}
-
-// SaveModel replaces a project's schema model.
-func (s *Store) SaveModel(id, model string) error {
-	if err := checkModel(model); err != nil {
-		return err
-	}
-	return s.exec1(`UPDATE projects SET model = ?, updated_at = ? WHERE id = ?`, model, now(), id)
-}
-
-// DeleteProject removes a project permanently.
-func (s *Store) DeleteProject(id string) error {
-	return s.exec1(`DELETE FROM projects WHERE id = ?`, id)
 }
 
 const workspaceKey = "workspace"
@@ -224,12 +171,8 @@ const workspaceKey = "workspace"
 // GetWorkspace returns the open tabs; empty when never saved.
 func (s *Store) GetWorkspace() (Workspace, error) {
 	ws := Workspace{OpenIDs: []string{}}
-	var raw string
-	err := s.db.QueryRow(`SELECT value FROM kv WHERE key = ?`, workspaceKey).Scan(&raw)
-	if errors.Is(err, sql.ErrNoRows) {
-		return ws, nil
-	}
-	if err != nil {
+	raw, err := s.GetSetting(workspaceKey)
+	if err != nil || raw == "" {
 		return ws, err
 	}
 	if err := json.Unmarshal([]byte(raw), &ws); err != nil {
@@ -250,7 +193,25 @@ func (s *Store) SetWorkspace(ws Workspace) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.db.Exec(`INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-		workspaceKey, string(raw))
+	return s.SetSetting(workspaceKey, string(raw))
+}
+
+// GetSetting returns a stored value, or "" when unset.
+func (s *Store) GetSetting(key string) (string, error) {
+	var v string
+	err := s.db.QueryRow(`SELECT value FROM kv WHERE key = ?`, key).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return v, err
+}
+
+// SetSetting stores a value; an empty value removes the key.
+func (s *Store) SetSetting(key, value string) error {
+	if value == "" {
+		_, err := s.db.Exec(`DELETE FROM kv WHERE key = ?`, key)
+		return err
+	}
+	_, err := s.db.Exec(`INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, key, value)
 	return err
 }

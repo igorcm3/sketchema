@@ -3,6 +3,9 @@ build/bin
 frontend/dist
 packages/*/dist
 
+# Server data (SKETCHEMA_DB default)
+/data
+
 # Dependencies
 node_modules
 
