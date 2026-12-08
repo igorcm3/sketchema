@@ -1,6 +1,7 @@
 import type { Dialect } from "@sketchema/core";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { LanguagePreference } from "@/i18n/locales";
 
 export const isDesktop = typeof window !== "undefined" && "go" in window;
 
@@ -14,6 +15,8 @@ interface PreferencesState {
   localName: string;
   /** Desktop only: base URL of the cloud server. */
   cloudUrl: string;
+  /** Interface language; "system" follows the OS or browser. */
+  language: LanguagePreference;
   set: (patch: Partial<Omit<PreferencesState, "set">>) => void;
 }
 
@@ -23,6 +26,7 @@ export const usePreferences = create<PreferencesState>()(
       defaultDialect: "postgres",
       localName: "",
       cloudUrl: DEFAULT_CLOUD_URL,
+      language: "system",
       set: (patch) => set(patch),
     }),
     { name: "sketchema-preferences" },

@@ -21,25 +21,29 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { type Endpoint, useRelationDialog } from "@/store/relation-dialog";
+import { action } from "@/lib/actions";
 import { useSchemaStore } from "@/store/schema";
 import { compatible, formDefaults, keyColumns, NEW_COLUMN } from "./relation-defaults";
 
 type Kind = RelationKind | "many-to-many";
 
-const ACTIONS: { value: ReferentialAction; label: string; hint: string }[] = [
-  { value: "no action", label: "No action", hint: "Block if rows still point to it (default)" },
-  { value: "restrict", label: "Restrict", hint: "Block immediately" },
-  { value: "cascade", label: "Cascade", hint: "Apply to the rows that point to it" },
-  { value: "set null", label: "Set null", hint: "Empty the foreign key" },
-  { value: "set default", label: "Set default", hint: "Reset the foreign key to its default" },
+const ACTIONS: { value: ReferentialAction; key: "noAction" | "restrict" | "cascade" | "setNull" | "setDefault" }[] = [
+  { value: "no action", key: "noAction" },
+  { value: "restrict", key: "restrict" },
+  { value: "cascade", key: "cascade" },
+  { value: "set null", key: "setNull" },
+  { value: "set default", key: "setDefault" },
 ];
 
 /** Actions the dialect accepts. InnoDB parses SET DEFAULT but rejects it, so MySQL does not offer it. */
 function actionsFor(model: SchemaModel, required: boolean) {
   return ACTIONS.filter((a) => !(a.value === "set default" && model.dialect === "mysql")).map((a) => ({
-    ...a,
+    value: a.value,
+    label: t(`relation.action.${a.key}`),
+    hint: t(`relation.action.${a.key}Hint`),
     disabled: a.value === "set null" && required,
   }));
 }
@@ -119,10 +123,10 @@ function CreateRelation({ initialRef, initialFk }: { initialRef: Endpoint; initi
     );
 
   const result = useMemo((): { model?: SchemaModel; error?: string; select?: string } => {
-    if (!rt || !ft) return { error: "Pick both tables" };
+    if (!rt || !ft) return { error: t("relation.pickBoth") };
     try {
       if (nn) {
-        if (!form.refColumn || !fkKey) return { error: "Both tables need a primary key or unique column" };
+        if (!form.refColumn || !fkKey) return { error: t("relation.bothNeedKey") };
         const a = { table: refTable, column: form.refColumn };
         const b = { table: fkTable, column: fkKey };
         const first = refTable === initialRef.table;
@@ -154,7 +158,7 @@ function CreateRelation({ initialRef, initialFk }: { initialRef: Endpoint; initi
 
   const submit = () => {
     if (!result.model) return;
-    useSchemaStore.getState().commit(result.model, result.select);
+    useSchemaStore.getState().commit(result.model, action("add-relation", { table: ft?.name ?? fkTable, target: rt?.name ?? refTable }), result.select);
     close();
   };
 
@@ -169,19 +173,18 @@ function CreateRelation({ initialRef, initialFk }: { initialRef: Endpoint; initi
       }}
     >
       <DialogHeader>
-        <DialogTitle>New relation</DialogTitle>
+        <DialogTitle>{t("relation.newTitle")}</DialogTitle>
         <DialogDescription>
           {nn ? (
             <>
-              Many-to-many needs a table in the middle. <b className="font-medium text-foreground">{junction || "…"}</b> gets a
-              foreign key to each side.
+              {t("relation.nnIntroBefore")} <b className="font-medium text-foreground">{junction || "…"}</b> {t("relation.nnIntroAfter")}
             </>
           ) : (
             <>
               <Mono>
                 {ft?.name}.{fkName}
               </Mono>{" "}
-              becomes a foreign key to{" "}
+              {t("relation.becomesFk")}{" "}
               <Mono>
                 {rt?.name}.{form.refColumn || "…"}
               </Mono>
@@ -194,41 +197,41 @@ function CreateRelation({ initialRef, initialFk }: { initialRef: Endpoint; initi
       <KindPicker kind={kind} onChange={setKind} refName={rt?.name ?? ""} fkName={ft?.name ?? ""} />
 
       <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-2">
-        <Side title={nn ? "Table" : "One side"} icon={<KeyRound className="size-3.5 text-brand-amber" />}>
+        <Side title={nn ? t("relation.table") : t("relation.oneSide")} icon={<KeyRound className="size-3.5 text-brand-amber" />}>
           <TableSelect
             value={refTable}
             model={model}
             onChange={(t) => reset({ table: t }, { table: fkTable, column: form.fkChoice === NEW_COLUMN ? undefined : form.fkChoice })}
-            label={nn ? "First table" : "Referenced table"}
+            label={nn ? t("relation.firstTable") : t("relation.referencedTable")}
           />
           <KeySelect
             value={form.refColumn}
             keys={keysOf(refTable)}
             onChange={(v) => setForm((f) => ({ ...f, refColumn: v }))}
-            label={`Key of ${rt?.name}`}
+            label={t("relation.keyOf", { table: rt?.name ?? "" })}
           />
         </Side>
-        <Button type="button" variant="ghost" size="icon-sm" className="mt-7" onClick={swap} aria-label="Swap sides" title="Swap sides">
+        <Button type="button" variant="ghost" size="icon-sm" className="mt-7" onClick={swap} aria-label={t("relation.swap")} title={t("relation.swap")}>
           <ArrowLeftRight className="size-4" />
         </Button>
-        <Side title={nn ? "Table" : kind === "one-to-one" ? "Foreign key" : "Many side · foreign key"} icon={<Link2 className="size-3.5 text-primary" />}>
+        <Side title={nn ? t("relation.table") : kind === "one-to-one" ? t("relation.foreignKey") : t("relation.manySide")} icon={<Link2 className="size-3.5 text-primary" />}>
           <TableSelect
             value={fkTable}
             model={model}
             onChange={(t) => reset({ table: refTable, column: form.refColumn }, { table: t })}
-            label={nn ? "Second table" : "Table with the foreign key"}
+            label={nn ? t("relation.secondTable") : t("relation.fkTable")}
           />
           {nn ? (
-            <KeySelect value={fkKey} keys={keysOf(fkTable)} onChange={setFkKey} label={`Key of ${ft?.name}`} />
+            <KeySelect value={fkKey} keys={keysOf(fkTable)} onChange={setFkKey} label={t("relation.keyOf", { table: ft?.name ?? "" })} />
           ) : (
             <>
               <Select value={form.fkChoice} onValueChange={(v) => setForm((f) => ({ ...f, fkChoice: v, required: v === NEW_COLUMN ? f.required : !ft?.columns.find((c) => c.name === v)?.nullable }))}>
-                <SelectTrigger size="sm" className="w-full font-mono text-xs" aria-label="Foreign key column">
+                <SelectTrigger size="sm" className="w-full font-mono text-xs" aria-label={t("relation.fkColumn")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={NEW_COLUMN}>
-                    <Plus className="size-3.5" /> New column
+                    <Plus className="size-3.5" /> {t("relation.newColumn")}
                   </SelectItem>
                   <SelectSeparator />
                   {ft?.columns.map((c) => {
@@ -247,7 +250,7 @@ function CreateRelation({ initialRef, initialFk }: { initialRef: Endpoint; initi
                   value={form.fkNew}
                   onChange={(e) => setForm((f) => ({ ...f, fkNew: e.target.value }))}
                   className="h-8 font-mono text-xs"
-                  aria-label="New column name"
+                  aria-label={t("relation.newColumnName")}
                   spellCheck={false}
                   autoFocus
                 />
@@ -260,7 +263,7 @@ function CreateRelation({ initialRef, initialFk }: { initialRef: Endpoint; initi
       {nn ? (
         <div className="space-y-1.5">
           <Label htmlFor="junction-name" className="text-xs">
-            Junction table
+            {t("relation.junctionTable")}
           </Label>
           <Input
             id="junction-name"
@@ -270,13 +273,13 @@ function CreateRelation({ initialRef, initialFk }: { initialRef: Endpoint; initi
             spellCheck={false}
           />
           <p className="text-[11px] text-muted-foreground">
-            Composite primary key on both columns. Rows are deleted with either side (ON DELETE CASCADE).
+            {t("relation.junctionHint")}
           </p>
         </div>
       ) : (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-            <label className="flex items-center gap-2" title="NOT NULL: every row must point to one">
+            <label className="flex items-center gap-2" title={t("relation.requiredHint")}>
               <Checkbox
                 checked={form.required}
                 onCheckedChange={(v) => {
@@ -285,19 +288,19 @@ function CreateRelation({ initialRef, initialFk }: { initialRef: Endpoint; initi
                 }}
                 disabled={!!ft?.columns.find((c) => c.name === form.fkChoice)?.primaryKey}
               />
-              Required
-              <span className="text-muted-foreground">{form.required ? "NOT NULL" : "can be empty"}</span>
+              {t("relation.required")}
+              <span className="text-muted-foreground">{form.required ? "NOT NULL" : t("relation.canBeEmpty")}</span>
             </label>
             {model.dialect !== "mysql" && kind !== "one-to-one" && (
-              <label className="flex items-center gap-2" title="Speeds up joins and deletes on the referenced table">
+              <label className="flex items-center gap-2" title={t("relation.indexHint")}>
                 <Checkbox checked={index} onCheckedChange={(v) => setIndex(v === true)} />
-                Index the foreign key
+                {t("relation.indexFk")}
               </label>
             )}
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <ActionSelect label="On delete" value={onDelete} onChange={setOnDelete} options={actionsFor(model, form.required)} />
-            <ActionSelect label="On update" value={onUpdate} onChange={setOnUpdate} options={actionsFor(model, form.required)} />
+            <ActionSelect label={t("relation.onDelete")} value={onDelete} onChange={setOnDelete} options={actionsFor(model, form.required)} />
+            <ActionSelect label={t("relation.onUpdate")} value={onUpdate} onChange={setOnUpdate} options={actionsFor(model, form.required)} />
           </div>
         </div>
       )}
@@ -306,10 +309,10 @@ function CreateRelation({ initialRef, initialFk }: { initialRef: Endpoint; initi
 
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={close}>
-          Cancel
+          {t("common.cancel")}
         </Button>
         <Button type="submit" disabled={!result.model}>
-          {nn ? "Create junction table" : "Create relation"}
+          {nn ? t("relation.createJunction") : t("relation.create")}
         </Button>
       </DialogFooter>
     </form>
@@ -333,7 +336,7 @@ function EditRelation({ refId }: { refId: string }) {
   const [dropColumn, setDropColumn] = useState(false);
 
   const result = useMemo((): { model?: SchemaModel; error?: string; select?: string } => {
-    if (!r || !from || !to) return { error: "This relation no longer exists" };
+    if (!r || !from || !to) return { error: t("relation.gone") };
     try {
       if (kind === "many-to-many") {
         if (r.cardinality === "many-to-many") {
@@ -380,11 +383,11 @@ function EditRelation({ refId }: { refId: string }) {
 
   const save = () => {
     if (!result.model) return;
-    useSchemaStore.getState().commit(result.model, result.select);
+    useSchemaStore.getState().commit(result.model, action("edit-relation", { table: from.name, target: to.name }), result.select);
     close();
   };
   const remove = () => {
-    useSchemaStore.getState().commit(deleteRelation(model, refId, { dropColumn }));
+    useSchemaStore.getState().commit(deleteRelation(model, refId, { dropColumn }), action("delete-relation", { table: from.name, target: to.name }));
     close();
   };
 
@@ -397,7 +400,7 @@ function EditRelation({ refId }: { refId: string }) {
       }}
     >
       <DialogHeader>
-        <DialogTitle>Relation</DialogTitle>
+        <DialogTitle>{t("relation.title")}</DialogTitle>
         <DialogDescription>
           <Mono>{label}</Mono> → <Mono>{`${to.name}.${r.to.columns.join(", ")}`}</Mono>
         </DialogDescription>
@@ -407,16 +410,17 @@ function EditRelation({ refId }: { refId: string }) {
 
       {r.cardinality === "many-to-many" && !converting && (
         <p className="rounded-lg border border-brand-amber/40 bg-brand-amber/10 px-3 py-2 text-xs">
-          SQL has no many-to-many foreign key, so no constraint is generated for this relation. Pick N:N above to replace it
-          with a junction table.
+          {t("relation.nnNoConstraint")}
         </p>
       )}
 
       {converting ? (
         <p className="text-xs text-muted-foreground">
           {r.cardinality === "many-to-many"
-            ? "Replaces this relation with a junction table that has a foreign key to each side."
-            : `Replaces ${label} with a junction table${fkCol?.primaryKey ? "" : ` and removes the ${fkCol?.name} column`}.`}
+            ? t("relation.replaceNn")
+            : fkCol?.primaryKey
+              ? t("relation.replace", { label })
+              : t("relation.replaceDrop", { label, column: fkCol?.name ?? "" })}
         </p>
       ) : (
         r.cardinality !== "many-to-many" && (
@@ -430,35 +434,35 @@ function EditRelation({ refId }: { refId: string }) {
                   if (v === true && onDelete === "set null") setOnDelete("no action");
                 }}
               />
-              Required
+              {t("relation.required")}
             </label>
-            <ActionSelect label="On delete" value={onDelete} onChange={setOnDelete} options={actionsFor(model, required)} />
-            <ActionSelect label="On update" value={onUpdate} onChange={setOnUpdate} options={actionsFor(model, required)} />
+            <ActionSelect label={t("relation.onDelete")} value={onDelete} onChange={setOnDelete} options={actionsFor(model, required)} />
+            <ActionSelect label={t("relation.onUpdate")} value={onUpdate} onChange={setOnUpdate} options={actionsFor(model, required)} />
           </div>
         )
       )}
 
-      <SqlPreview sql={preview} error={result.error} dialect={model.dialect} title={converting ? "SQL that this adds" : "Resulting SQL"} />
+      <SqlPreview sql={preview} error={result.error} dialect={model.dialect} title={converting ? t("relation.sqlAdds") : t("relation.sqlResult")} />
 
       <DialogFooter className="sm:justify-between">
         <div className="flex items-center gap-3">
           <Button type="button" variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={remove}>
             <Trash2 className="size-3.5" />
-            Delete
+            {t("relation.delete")}
           </Button>
           {!fkCol?.primaryKey && r.cardinality !== "many-to-many" && (
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
               <Checkbox checked={dropColumn} onCheckedChange={(v) => setDropColumn(v === true)} />
-              and column <Mono>{r.from.columns[0]}</Mono>
+              {t("relation.andColumn")} <Mono>{r.from.columns[0]}</Mono>
             </label>
           )}
         </div>
         <div className="flex gap-2">
           <Button type="button" variant="ghost" onClick={close}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button type="submit" disabled={!result.model}>
-            {converting ? "Create junction table" : "Save"}
+            {converting ? t("relation.createJunction") : t("relation.save")}
           </Button>
         </div>
       </DialogFooter>
@@ -504,7 +508,7 @@ function TableSelect({ value, model, onChange, label }: { value: string; model: 
 
 function KeySelect({ value, keys, onChange, label }: { value: string; keys: string[]; onChange: (v: string) => void; label: string }) {
   if (!keys.length) {
-    return <p className="flex h-8 items-center text-xs text-destructive">No primary key or unique column</p>;
+    return <p className="flex h-8 items-center text-xs text-destructive">{t("relation.noKey")}</p>;
   }
   return (
     <Select value={value} onValueChange={onChange}>
@@ -545,7 +549,7 @@ function ActionSelect({
             <SelectItem key={o.value} value={o.value} disabled={o.disabled} className="text-xs">
               <span className="flex flex-col">
                 <span>{o.label}</span>
-                <span className="text-[11px] text-muted-foreground">{o.disabled ? "Needs an optional column" : o.hint}</span>
+                <span className="text-[11px] text-muted-foreground">{o.disabled ? t("relation.needsOptional") : o.hint}</span>
               </span>
             </SelectItem>
           ))}
@@ -574,32 +578,32 @@ function KindPicker({ kind, onChange, refName, fkName }: { kind: Kind; onChange:
     {
       value: "many-to-one",
       badge: "1:N",
-      title: "One to many",
+      title: t("relation.kind.oneToMany"),
       left: "one",
       right: "many",
-      text: `A ${one(refName)} has many ${fkName}; each ${one(fkName)} has one ${one(refName)}.`,
+      text: t("relation.kind.oneToManyText", { one: one(refName), many: fkName, fkOne: one(fkName) }),
     },
     {
       value: "one-to-one",
       badge: "1:1",
-      title: "One to one",
+      title: t("relation.kind.oneToOne"),
       left: "one",
       right: "one",
-      text: `A ${one(refName)} has at most one ${one(fkName)}. The foreign key gets UNIQUE.`,
+      text: t("relation.kind.oneToOneText", { one: one(refName), fkOne: one(fkName) }),
     },
     {
       value: "many-to-many",
       badge: "N:N",
-      title: "Many to many",
+      title: t("relation.kind.manyToMany"),
       left: "many",
       right: "many",
-      text: `A ${one(refName)} has many ${fkName} and the other way round, through a junction table.`,
+      text: t("relation.kind.manyToManyText", { one: one(refName), many: fkName }),
     },
   ];
   const current = options.find((o) => o.value === kind)!;
   return (
     <div className="space-y-2">
-      <div role="radiogroup" aria-label="Relationship type" className="grid grid-cols-3 gap-2">
+      <div role="radiogroup" aria-label={t("relation.kind.label")} className="grid grid-cols-3 gap-2">
         {options.map((o) => {
           const on = o.value === kind;
           return (
@@ -632,12 +636,12 @@ function KindPicker({ kind, onChange, refName, fkName }: { kind: Kind; onChange:
   );
 }
 
-function SqlPreview({ sql, error, dialect, title = "SQL that this adds" }: { sql: string; error?: string; dialect: string; title?: string }) {
+function SqlPreview({ sql, error, dialect, title }: { sql: string; error?: string; dialect: string; title?: string }) {
   const label = { postgres: "PostgreSQL", mysql: "MySQL", sqlite: "SQLite" }[dialect] ?? dialect;
   return (
     <div className="overflow-hidden rounded-lg border bg-muted/40">
       <div className="flex h-7 items-center justify-between border-b px-3 text-[11px] text-muted-foreground">
-        <span>{title}</span>
+        <span>{title ?? t("relation.sqlAdds")}</span>
         <span>{label}</span>
       </div>
       {error ? (

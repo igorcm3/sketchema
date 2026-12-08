@@ -7,13 +7,16 @@ import { NoProject } from "@/components/shell/no-project";
 import { SqlPanel } from "@/components/shell/sql-panel";
 import { StatusBar } from "@/components/shell/status-bar";
 import { ProjectLoading } from "@/components/shell/project-loading";
+import { HistoryPanel } from "@/components/shell/history-panel";
 import { SettingsDialog } from "@/components/shell/settings-dialog";
 import { Toaster } from "@/components/shell/toaster";
 import { TopBar } from "@/components/shell/top-bar";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { syncDocumentLanguage, useLocale } from "@/i18n";
 import { useLayoutStore } from "@/store/layout";
 import { useAccountStore } from "@/store/account";
+import { useHistoryStore } from "@/store/history";
 import { useProjectsStore } from "@/store/projects";
 import { useSettingsDialog } from "@/store/settings-dialog";
 import { useSchemaStore } from "@/store/schema";
@@ -35,8 +38,15 @@ function usePanelSync(open: boolean, setOpen: (v: boolean) => void) {
   return { ref, onResize };
 }
 
+function isTyping(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || target.closest("input, textarea, select, [contenteditable=true], .cm-editor") !== null;
+}
+
 export default function App() {
   const theme = useResolvedTheme();
+  // Subscribing here re-renders the whole tree when the language changes.
+  useLocale();
   const { leftOpen, rightOpen, setLeftOpen, setRightOpen, toggleLeft, toggleRight } = useLayoutStore();
   const left = usePanelSync(leftOpen, setLeftOpen);
   const right = usePanelSync(rightOpen, setRightOpen);
@@ -45,6 +55,7 @@ export default function App() {
   const activeId = useProjectsStore((s) => s.activeId);
 
   useEffect(() => {
+    syncDocumentLanguage();
     void useProjectsStore.getState().init().then(() => useAccountStore.getState().init());
   }, []);
 
@@ -59,6 +70,16 @@ export default function App() {
       if ((e.metaKey || e.ctrlKey) && e.key === ",") {
         e.preventDefault();
         useSettingsDialog.getState().show("preferences");
+        return;
+      }
+      // ⌘Z / ⇧⌘Z / Ctrl+Y undo and redo model edits, except while typing in a field
+      // or the code editor (which keep their own text undo) or with a dialog open.
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.code === "KeyZ" || (e.code === "KeyY" && e.ctrlKey))) {
+        if (isTyping(e.target) || document.querySelector('[role="dialog"][data-state="open"]')) return;
+        e.preventDefault();
+        const { undo, redo } = useHistoryStore.getState();
+        if (e.code === "KeyY" || e.shiftKey) redo();
+        else undo();
         return;
       }
       if (!(e.metaKey || e.ctrlKey) || e.code !== "KeyB") return;
@@ -117,6 +138,7 @@ export default function App() {
         <StatusBar />
         <Toaster />
         <SettingsDialog />
+        <HistoryPanel />
       </div>
     </TooltipProvider>
   );

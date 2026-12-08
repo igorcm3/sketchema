@@ -184,3 +184,33 @@ func TestLoginRateLimit(t *testing.T) {
 		t.Fatalf("11th attempt: %d", code)
 	}
 }
+
+func TestVersionsAPI(t *testing.T) {
+	c := setup(t)
+	c.signUp("vera@example.com")
+	pid := uuid.NewString()
+	if code := c.do("PUT", "/api/projects/"+pid, project(pid, "Shop", time.Now()), nil); code != http.StatusOK {
+		t.Fatalf("put project: %d", code)
+	}
+	ts := time.Now().UTC().Format(time.RFC3339Nano)
+	v := store.Version{ID: uuid.NewString(), ProjectID: pid, CreatedAt: ts, UpdatedAt: ts, Author: "Vera", Actions: `[{"kind":"edit-sql"}]`, SQL: "CREATE TABLE a ();", Model: `{}`}
+	if code := c.do("PUT", "/api/projects/"+pid+"/versions/"+v.ID, v, nil); code != http.StatusNoContent {
+		t.Fatalf("put version: %d", code)
+	}
+	if code := c.do("PUT", "/api/projects/"+pid+"/versions/"+uuid.NewString(), v, nil); code != http.StatusBadRequest {
+		t.Fatalf("mismatched id: %d", code)
+	}
+	var list []store.Version
+	if code := c.do("GET", "/api/projects/"+pid+"/versions", nil, &list); code != http.StatusOK || len(list) != 1 || list[0].SQL != "" {
+		t.Fatalf("list: %d %+v", code, list)
+	}
+	var got store.Version
+	if code := c.do("GET", "/api/projects/"+pid+"/versions/"+v.ID, nil, &got); code != http.StatusOK || got.SQL != v.SQL {
+		t.Fatalf("get: %d %+v", code, got)
+	}
+	// Another account cannot read them.
+	c.signUp("eve@example.com")
+	if code := c.do("GET", "/api/projects/"+pid+"/versions", nil, nil); code != http.StatusNotFound {
+		t.Fatalf("other account listed versions: %d", code)
+	}
+}

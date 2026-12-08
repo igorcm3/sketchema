@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { apiBase } from "@/store/preferences";
 
 /** An error answer from the cloud API, or the network being unreachable (status 0). */
@@ -41,7 +42,7 @@ export async function api<T>(method: string, path: string, opts: { token?: strin
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
     });
   } catch {
-    throw new ApiError("Cannot reach the cloud server", 0);
+    throw new ApiError(t("api.offline"), 0);
   }
   if (res.status === 204) return undefined as T;
   const data: unknown = await res.json().catch(() => undefined);

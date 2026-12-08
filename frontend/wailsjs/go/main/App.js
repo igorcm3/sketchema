@@ -26,6 +26,10 @@ export function GetSetting(arg1) {
   return window['go']['main']['App']['GetSetting'](arg1);
 }
 
+export function GetVersion(arg1, arg2) {
+  return window['go']['main']['App']['GetVersion'](arg1, arg2);
+}
+
 export function GetWorkspace() {
   return window['go']['main']['App']['GetWorkspace']();
 }
@@ -38,8 +42,16 @@ export function ListProjects() {
   return window['go']['main']['App']['ListProjects']();
 }
 
+export function ListVersions(arg1) {
+  return window['go']['main']['App']['ListVersions'](arg1);
+}
+
 export function PutProject(arg1) {
   return window['go']['main']['App']['PutProject'](arg1);
+}
+
+export function PutVersion(arg1) {
+  return window['go']['main']['App']['PutVersion'](arg1);
 }
 
 export function RenameProject(arg1, arg2) {

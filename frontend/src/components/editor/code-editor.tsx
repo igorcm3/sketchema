@@ -64,7 +64,10 @@ function languageFor(lang: SourceLanguage, dialect: Dialect) {
   return lang === "dbml" ? dbmlLanguage : sql({ dialect: SQL_DIALECT[dialect], upperCaseKeywords: true });
 }
 
-function toCm(state: EditorState, diags: Diagnostic[]): CmDiagnostic[] {
+/** A diagnostic that may offer fixes (shown as buttons in the editor tooltip, like VS Code's light bulb). */
+export type EditorDiagnostic = Diagnostic & { actions?: { name: string; apply: () => void }[] };
+
+function toCm(state: EditorState, diags: EditorDiagnostic[]): CmDiagnostic[] {
   const doc = state.doc;
   const pos = (line: number, column: number) => {
     const l = doc.line(Math.min(Math.max(1, line), doc.lines));
@@ -78,10 +81,14 @@ function toCm(state: EditorState, diags: Diagnostic[]): CmDiagnostic[] {
       const line = doc.lineAt(from);
       const word = /^[^\s,;()]+/.exec(line.text.slice(from - line.from));
       to = Math.min(line.to, from + (word ? word[0].length : 1));
-      if (to === from && from > line.from) return { from: from - 1, to: from, severity: d.severity, message: d.message };
+      if (to === from && from > line.from) return { from: from - 1, to: from, severity: d.severity, message: d.message, actions: cmActions(d) };
     }
-    return { from, to, severity: d.severity, message: d.message };
+    return { from, to, severity: d.severity, message: d.message, actions: cmActions(d) };
   });
+}
+
+function cmActions(d: EditorDiagnostic): CmDiagnostic["actions"] {
+  return d.actions?.map((a) => ({ name: a.name, apply: () => a.apply() }));
 }
 
 export interface CodeEditorHandle {
@@ -92,7 +99,7 @@ interface Props {
   value: string;
   language: SourceLanguage;
   dialect: Dialect;
-  diagnostics: Diagnostic[];
+  diagnostics: EditorDiagnostic[];
   onChange: (text: string) => void;
   ariaLabel: string;
 }

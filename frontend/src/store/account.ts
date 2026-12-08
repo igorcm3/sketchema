@@ -1,9 +1,11 @@
 import { create } from "zustand";
+import { t } from "@/i18n";
 import { api, ApiError, type CloudSession, type CloudUser } from "@/lib/api";
 import { onProjectChanged } from "@/lib/events";
 import { projectsRepo } from "@/lib/projects-repo";
 import { pushProject, syncAll } from "@/lib/sync";
-import { apiBase } from "./preferences";
+import { setAuthorProvider, syncVersions } from "@/lib/versions";
+import { apiBase, usePreferences } from "./preferences";
 import { useProjectsStore } from "./projects";
 import { toast } from "./toast";
 
@@ -38,6 +40,11 @@ let pushTimers = new Map<string, ReturnType<typeof setTimeout>>();
 let syncing: Promise<void> | null = null;
 let initializing: Promise<void> | null = null;
 
+/** A project deleted meanwhile has no versions to sync; anything else is a real error. */
+function ignoreMissing(e: unknown) {
+  if (!(e instanceof ApiError && e.status === 404)) throw e;
+}
+
 export const useAccountStore = create<AccountState>()((set, get) => {
   const repo = () => projectsRepo();
 
@@ -49,7 +56,7 @@ export const useAccountStore = create<AccountState>()((set, get) => {
   const expire = async () => {
     await save(null);
     set({ user: null, session: null, sync: "idle", cloudCount: null });
-    toast("Signed out: your session ended. Projects stay on this device.", "error");
+    toast(t("account.sessionEnded"), "error");
   };
 
   const handle = async (e: unknown) => {
@@ -128,6 +135,9 @@ export const useAccountStore = create<AccountState>()((set, get) => {
         try {
           await useProjectsStore.getState().flush();
           const r = await syncAll(token);
+          // Versions follow their projects: the ones that moved, and the open one.
+          const active = useProjectsStore.getState().activeId;
+          for (const id of new Set([...r.touched, ...(active ? [active] : [])])) await syncVersions(token, id).catch(ignoreMissing);
           set({ sync: "synced", syncError: null, lastSyncAt: new Date().toISOString(), cloudCount: r.cloudCount });
           if (r.pulled.length) await useProjectsStore.getState().reload(r.pulled);
         } catch (e) {
@@ -156,6 +166,7 @@ onProjectChanged((id) => {
         if (!meta) return;
         useAccountStore.setState({ sync: "syncing" });
         const how = await pushProject(s.token, meta);
+        if (!meta.deletedAt) await syncVersions(s.token, id).catch(ignoreMissing);
         useAccountStore.setState({ sync: "synced", syncError: null, lastSyncAt: new Date().toISOString() });
         if (how === "pulled") await useProjectsStore.getState().reload([id]);
       } catch (e) {
@@ -176,3 +187,6 @@ if (typeof window !== "undefined") {
     if (!lastSyncAt || Date.now() - Date.parse(lastSyncAt) > 30_000) later();
   });
 }
+
+// Versions record who made them.
+setAuthorProvider(() => useAccountStore.getState().user?.name ?? usePreferences.getState().localName);

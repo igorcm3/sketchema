@@ -29,11 +29,13 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { t, useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useLayoutStore } from "@/store/layout";
 import { useLintIssues } from "@/store/lint";
 import { useRelationDialog } from "@/store/relation-dialog";
 import { useSchemaStore } from "@/store/schema";
+import { issueMessage, QuickFixButton } from "./quick-fix";
 import { type PendingRename, RenameCascadeDialog } from "./rename-dialog";
 import { TypePicker } from "./type-picker";
 
@@ -53,11 +55,11 @@ function IssueDot({ issues }: { issues: Issue[] }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span className={cn("size-1.5 shrink-0 rounded-full", SEVERITY[sev].dot)} aria-label={`${issues.length} check(s)`} />
+        <span className={cn("size-1.5 shrink-0 rounded-full", SEVERITY[sev].dot)} aria-label={t("inspector.checks", { count: issues.length })} />
       </TooltipTrigger>
       <TooltipContent className="max-w-64">
         {issues.map((i) => (
-          <p key={i.id}>{i.message}</p>
+          <p key={i.id}>{issueMessage(i)}</p>
         ))}
       </TooltipContent>
     </Tooltip>
@@ -89,7 +91,7 @@ function InlineEdit({
   const cancelled = useRef(false);
   if (!editing) {
     return (
-      <span className={cn("min-w-0 flex-1 cursor-text truncate rounded px-1 py-0.5 hover:bg-muted", className)} onDoubleClick={onStart} title="Double-click to rename">
+      <span className={cn("min-w-0 flex-1 cursor-text truncate rounded px-1 py-0.5 hover:bg-muted", className)} onDoubleClick={onStart} title={t("inspector.dblRename")}>
         {value}
       </span>
     );
@@ -191,7 +193,7 @@ function ColumnRow({ tableId, col, isFk, issues, overlay, editing, expanded, err
           type="button"
           onClick={onToggle}
           aria-expanded={!!expanded}
-          aria-label={`${expanded ? "Hide" : "Show"} details of ${col.name}`}
+          aria-label={t(expanded ? "inspector.hideDetails" : "inspector.showDetails", { column: col.name })}
           className="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground/70 hover:bg-muted hover:text-foreground"
         >
           <ChevronRight className={cn("size-3.5 transition-transform", expanded && "rotate-90")} />
@@ -203,7 +205,7 @@ function ColumnRow({ tableId, col, isFk, issues, overlay, editing, expanded, err
           value={col.name}
           editing={!!editing}
           error={error ?? null}
-          label={`Rename column ${col.name}`}
+          label={t("inspector.renameColumn", { column: col.name })}
           onStart={onStart ?? (() => {})}
           onCommit={onCommit ?? (() => {})}
           onCancel={onCancel ?? (() => {})}
@@ -213,7 +215,7 @@ function ColumnRow({ tableId, col, isFk, issues, overlay, editing, expanded, err
             type="button"
             onClick={onStart}
             className="hidden shrink-0 text-muted-foreground hover:text-foreground group-hover/col:block"
-            aria-label={`Rename ${col.name}`}
+            aria-label={t("inspector.rename", { name: col.name })}
           >
             <Pencil className="size-3" />
           </button>
@@ -225,25 +227,25 @@ function ColumnRow({ tableId, col, isFk, issues, overlay, editing, expanded, err
       {expanded && !editing && (
         <div className="space-y-2.5 border-t px-3 py-2.5">
           <div className="grid grid-cols-[56px_1fr] items-center gap-x-2 gap-y-2">
-            <span className="text-[11px] text-muted-foreground">Type</span>
+            <span className="text-[11px] text-muted-foreground">{t("inspector.type")}</span>
             <TypePicker value={col.type} onChange={(type) => update({ type })} variant="field" />
-            <span className="text-[11px] text-muted-foreground">Default</span>
-            <FieldInput key={`d:${col.default ?? ""}`} label={`Default of ${col.name}`} value={col.default ?? ""} placeholder="none, e.g. now() or 'x'" mono onSave={(v) => update({ default: v.trim() })} />
-            <span className="text-[11px] text-muted-foreground">Note</span>
-            <FieldInput key={`n:${col.note ?? ""}`} label={`Note of ${col.name}`} value={col.note ?? ""} placeholder="Description" onSave={(v) => update({ note: v.trim() })} />
+            <span className="text-[11px] text-muted-foreground">{t("inspector.default")}</span>
+            <FieldInput key={`d:${col.default ?? ""}`} label={t("inspector.defaultOf", { column: col.name })} value={col.default ?? ""} placeholder={t("inspector.defaultPlaceholder")} mono onSave={(v) => update({ default: v.trim() })} />
+            <span className="text-[11px] text-muted-foreground">{t("inspector.note")}</span>
+            <FieldInput key={`n:${col.note ?? ""}`} label={t("inspector.noteOf", { column: col.name })} value={col.note ?? ""} placeholder={t("inspector.notePlaceholder")} onSave={(v) => update({ note: v.trim() })} />
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <Flag label="Primary key" checked={!!col.primaryKey} onChange={(v) => update({ primaryKey: v })} />
-            <Flag label="Not null" checked={!col.nullable || !!col.primaryKey} disabled={!!col.primaryKey} onChange={(v) => update({ nullable: !v })} />
-            <Flag label="Unique" checked={!!col.unique} disabled={!!col.primaryKey} onChange={(v) => update({ unique: v })} />
-            <Flag label="Auto increment" checked={!!col.autoIncrement} onChange={(v) => update({ autoIncrement: v })} />
+            <Flag label={t("node.pk")} checked={!!col.primaryKey} onChange={(v) => update({ primaryKey: v })} />
+            <Flag label={t("inspector.notNull")} checked={!col.nullable || !!col.primaryKey} disabled={!!col.primaryKey} onChange={(v) => update({ nullable: !v })} />
+            <Flag label={t("node.unique")} checked={!!col.unique} disabled={!!col.primaryKey} onChange={(v) => update({ unique: v })} />
+            <Flag label={t("inspector.autoIncrement")} checked={!!col.autoIncrement} onChange={(v) => update({ autoIncrement: v })} />
           </div>
           {issues.map((i) => (
             <IssueLine key={i.id} issue={i} />
           ))}
           <Button variant="ghost" size="sm" className="h-7 w-full justify-start gap-1.5 px-2 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => deleteColumn(tableId, col.name)}>
             <Trash2 className="size-3.5" />
-            Delete column
+            {t("inspector.deleteColumn")}
           </Button>
         </div>
       )}
@@ -252,19 +254,25 @@ function ColumnRow({ tableId, col, isFk, issues, overlay, editing, expanded, err
 }
 
 function IssueLine({ issue, onClick }: { issue: Issue; onClick?: () => void }) {
+  const t = useT();
   const S = SEVERITY[issue.severity];
   const body = (
     <>
       <S.icon className={cn("mt-px size-3.5 shrink-0", S.cls)} />
-      <span className="min-w-0 flex-1">{issue.message}</span>
+      <span className="min-w-0 flex-1">{issueMessage(issue, t)}</span>
     </>
   );
-  return onClick ? (
-    <button type="button" onClick={onClick} className="flex w-full items-start gap-2 rounded-md px-2 py-1 text-left text-[12px] leading-snug hover:bg-muted">
-      {body}
-    </button>
-  ) : (
-    <div className="flex items-start gap-2 text-[12px] leading-snug">{body}</div>
+  return (
+    <div className="group/issue flex items-start gap-1">
+      {onClick ? (
+        <button type="button" onClick={onClick} className="flex min-w-0 flex-1 items-start gap-2 rounded-md px-2 py-1 text-left text-[12px] leading-snug hover:bg-muted">
+          {body}
+        </button>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-start gap-2 text-[12px] leading-snug">{body}</div>
+      )}
+      <QuickFixButton issue={issue} className={onClick ? "mt-0.5" : "-mt-0.5"} />
+    </div>
   );
 }
 
@@ -296,17 +304,17 @@ function Overview() {
       <div className="space-y-5 p-4">
         <div className="flex items-start gap-2 pr-8">
           <div className="flex-1">
-            <h2 className="text-sm font-semibold">Schema</h2>
-            <p className="text-xs text-muted-foreground">Overview of the current diagram.</p>
+            <h2 className="text-sm font-semibold">{t("inspector.schema")}</h2>
+            <p className="text-xs text-muted-foreground">{t("inspector.overview")}</p>
           </div>
         </div>
         <div className="grid grid-cols-3 gap-2">
-          <Stat label="Tables" value={model.tables.length} />
-          <Stat label="Relations" value={model.refs.length} />
-          <Stat label="Columns" value={columns} />
+          <Stat label={t("inspector.tables")} value={model.tables.length} />
+          <Stat label={t("inspector.relations")} value={model.refs.length} />
+          <Stat label={t("inspector.columns")} value={columns} />
         </div>
         <div className="space-y-1">
-          <SectionTitle>Tables</SectionTitle>
+          <SectionTitle>{t("inspector.tables")}</SectionTitle>
           {model.tables.map((t) => (
             <button
               key={t.id}
@@ -324,12 +332,12 @@ function Overview() {
           ))}
           <Button variant="ghost" size="sm" className="h-8 w-full justify-start gap-2 px-2 text-muted-foreground" onClick={() => addTable()}>
             <Plus className="size-3.5" />
-            Add table
+            {t("canvas.addTable")}
           </Button>
         </div>
         {issues.length > 0 && (
           <div className="space-y-1">
-            <SectionTitle>Schema checks</SectionTitle>
+            <SectionTitle>{t("dock.checks")}</SectionTitle>
             {issues.map((i) => (
               <IssueLine key={i.id} issue={i} onClick={i.table ? () => selectTable(i.table!) : undefined} />
             ))}
@@ -337,7 +345,7 @@ function Overview() {
         )}
         <div className="flex items-start gap-2 rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
           <MousePointerClick className="mt-0.5 size-3.5 shrink-0" />
-          Click a table on the canvas to inspect it. Hover to trace its relations.
+          {t("inspector.hint")}
         </div>
       </div>
     </ScrollArea>
@@ -348,7 +356,7 @@ function ColorPicker({ color, onChange }: { color?: string; onChange: (c: string
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" aria-label="Table color" className="mt-1 size-3.5 shrink-0 rounded-[4px] ring-offset-2 ring-offset-sidebar hover:ring-2 hover:ring-ring/50" style={{ background: color }} />
+        <button type="button" aria-label={t("inspector.color")} className="mt-1 size-3.5 shrink-0 rounded-[4px] ring-offset-2 ring-offset-sidebar hover:ring-2 hover:ring-ring/50" style={{ background: color }} />
       </PopoverTrigger>
       <PopoverContent className="w-auto p-2" align="start">
         <div className="flex gap-1.5">
@@ -356,7 +364,7 @@ function ColorPicker({ color, onChange }: { color?: string; onChange: (c: string
             <button
               key={c}
               type="button"
-              aria-label={`Color ${c}`}
+              aria-label={t("inspector.colorValue", { color: c })}
               onClick={() => onChange(c)}
               className={cn("size-6 rounded-md", c === color && "ring-2 ring-ring ring-offset-2 ring-offset-popover")}
               style={{ background: c }}
@@ -459,7 +467,7 @@ function TableInspector({ table }: { table: Table }) {
                   value={table.name}
                   editing={nameEditing}
                   error={nameError}
-                  label="Table name"
+                  label={t("inspector.tableName")}
                   onStart={() => setNameEditing(true)}
                   onCommit={commitName}
                   onCancel={() => {
@@ -470,7 +478,7 @@ function TableInspector({ table }: { table: Table }) {
                   inputClassName="text-sm font-semibold"
                 />
                 {!nameEditing && (
-                  <button type="button" onClick={() => setNameEditing(true)} aria-label="Rename table" className="hidden shrink-0 text-muted-foreground hover:text-foreground group-hover/name:block">
+                  <button type="button" onClick={() => setNameEditing(true)} aria-label={t("inspector.renameTable")} className="hidden shrink-0 text-muted-foreground hover:text-foreground group-hover/name:block">
                     <Pencil className="size-3" />
                   </button>
                 )}
@@ -484,12 +492,12 @@ function TableInspector({ table }: { table: Table }) {
                       store.selectTable(null);
                       setRightOpen(false);
                     }}
-                    aria-label="Close"
+                    aria-label={t("common.close")}
                   >
                     <X className="size-3.5" />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Close</TooltipContent>
+                <TooltipContent>{t("common.close")}</TooltipContent>
               </Tooltip>
             </div>
             {nameError && <p className="pl-5 text-[11px] text-destructive">{nameError}</p>}
@@ -505,7 +513,7 @@ function TableInspector({ table }: { table: Table }) {
           )}
 
           <section className="space-y-2">
-            <SectionTitle hint="Drag to reorder. Double-click a name to rename; click the type to change it.">Columns</SectionTitle>
+            <SectionTitle hint={t("inspector.columnsHint")}>{t("inspector.columns")}</SectionTitle>
             <Sortable
               value={table.columns}
               onValueChange={(cols) => store.reorderColumns(table.id, cols)}
@@ -539,13 +547,13 @@ function TableInspector({ table }: { table: Table }) {
             </Sortable>
             <Button variant="outline" size="sm" className="h-8 w-full gap-1.5 border-dashed text-muted-foreground" onClick={addColumn}>
               <Plus className="size-3.5" />
-              Add column
+              {t("inspector.addColumn")}
             </Button>
           </section>
 
           <section className="space-y-1">
-            <SectionTitle hint="Or drag a column's dot onto another table">Relations</SectionTitle>
-            {outgoing.length + incoming.length === 0 && <p className="px-1 text-xs text-muted-foreground">None yet.</p>}
+            <SectionTitle hint={t("inspector.relationsHint")}>{t("inspector.relations")}</SectionTitle>
+            {outgoing.length + incoming.length === 0 && <p className="px-1 text-xs text-muted-foreground">{t("inspector.none")}</p>}
             {outgoing.map((r) => (
               <RelationRow key={r.id} refId={r.id} cardinality={r.cardinality} other={r.to.table} text={`${r.from.columns[0]} → ${r.to.table}.${r.to.columns[0]}`} onPick={store.selectTable} />
             ))}
@@ -562,13 +570,13 @@ function TableInspector({ table }: { table: Table }) {
               }}
             >
               <Link2 className="size-3.5" />
-              Add relation
+              {t("inspector.addRelation")}
             </Button>
           </section>
 
           <Button variant="ghost" size="sm" className="h-8 w-full justify-start gap-1.5 px-2 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setConfirmDelete(true)}>
             <Trash2 className="size-3.5" />
-            Delete table
+            {t("inspector.deleteTable")}
           </Button>
         </div>
       </ScrollArea>
@@ -576,16 +584,16 @@ function TableInspector({ table }: { table: Table }) {
       <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Delete table “{table.name}”?</DialogTitle>
+            <DialogTitle>{t("inspector.deleteTitle", { name: table.name })}</DialogTitle>
             <DialogDescription>
               {outgoing.length + incoming.length > 0
-                ? `Its ${outgoing.length + incoming.length} relation(s) are removed too. This cannot be undone.`
-                : "The table is removed from the diagram and the SQL. This cannot be undone."}
+                ? t("inspector.deleteWithRelations", { count: outgoing.length + incoming.length })
+                : t("inspector.deleteBody")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmDelete(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -594,7 +602,7 @@ function TableInspector({ table }: { table: Table }) {
                 setConfirmDelete(false);
               }}
             >
-              Delete table
+              {t("inspector.deleteTable")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -612,14 +620,14 @@ function RelationRow({ refId, cardinality, other, text, onPick }: { refId: strin
         type="button"
         onClick={() => useRelationDialog.getState().open({ mode: "edit", refId })}
         className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left font-mono text-[11.5px]"
-        title="Edit relation"
+        title={t("inspector.editRelation")}
       >
         <span className={cn("shrink-0 rounded px-1 text-[10.5px] font-semibold", cardinality === "many-to-many" ? "bg-brand-amber/20 text-foreground" : "bg-muted-foreground/15")}>
           {CARD_BADGE[cardinality]}
         </span>
         <span className="truncate">{text}</span>
       </button>
-      <Button variant="ghost" size="icon-xs" className="mr-1 shrink-0 opacity-0 group-hover/rel:opacity-100" onClick={() => onPick(other)} aria-label={`Go to ${other}`} title={`Go to ${other}`}>
+      <Button variant="ghost" size="icon-xs" className="mr-1 shrink-0 opacity-0 group-hover/rel:opacity-100" onClick={() => onPick(other)} aria-label={t("inspector.goTo", { name: other })} title={t("inspector.goTo", { name: other })}>
         <Table2 className="size-3.5" />
       </Button>
     </div>

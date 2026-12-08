@@ -3,6 +3,9 @@ import { Handle, type Node, type NodeProps, Position, useConnection, useUpdateNo
 import { AlertCircle, AlertTriangle, Fingerprint, KeyRound, Link2, Plus } from "lucide-react";
 import { memo, useEffect } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import type { Issue } from "@sketchema/core";
+import { issueMessage } from "@/components/shell/quick-fix";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 export const NODE_WIDTH = 264;
@@ -13,7 +16,7 @@ export type TableNodeData = {
   /** idle: normal · active: neighbor of hovered/selected · dim: unrelated while hovering */
   state: "idle" | "active" | "dim";
   /** Worst lint finding (errors and warnings only) with its messages. */
-  checks?: { severity: "error" | "warning"; messages: string[] };
+  checks?: { severity: "error" | "warning"; issues: Issue[] };
 };
 export type TableNodeType = Node<TableNodeData, "table">;
 
@@ -26,6 +29,7 @@ const handleIds = (col: string) => ({
 export { handleIds };
 
 export const TableNode = memo(function TableNode({ id, data, selected }: NodeProps<TableNodeType>) {
+  const t = useT();
   const { table, fkColumns, state, checks } = data;
   const color = table.color ?? "var(--brand)";
   // While a column is being dragged out of a card, every card becomes a drop target.
@@ -64,15 +68,15 @@ export const TableNode = memo(function TableNode({ id, data, selected }: NodePro
             <TooltipTrigger asChild>
               <span className="ml-auto flex shrink-0" data-table-check={checks.severity}>
                 {checks.severity === "error" ? (
-                  <AlertCircle className="size-3.5 text-destructive" aria-label="Schema error" />
+                  <AlertCircle className="size-3.5 text-destructive" aria-label={t("node.error")} />
                 ) : (
-                  <AlertTriangle className="size-3.5 text-brand-amber" aria-label="Schema warning" />
+                  <AlertTriangle className="size-3.5 text-brand-amber" aria-label={t("node.warning")} />
                 )}
               </span>
             </TooltipTrigger>
             <TooltipContent className="max-w-64">
-              {checks.messages.map((m) => (
-                <p key={m}>{m}</p>
+              {checks.issues.map((i) => (
+                <p key={i.id}>{issueMessage(i, t)}</p>
               ))}
             </TooltipContent>
           </Tooltip>
@@ -96,8 +100,8 @@ export const TableNode = memo(function TableNode({ id, data, selected }: NodePro
               )}
             >
               {/* Drag from these dots to another table to create a foreign key. */}
-              <Handle type="source" position={Position.Left} id={`p-l-${col.name}`} className="sk-port" title="Drag to another table to relate" />
-              <Handle type="source" position={Position.Right} id={`p-r-${col.name}`} className="sk-port" title="Drag to another table to relate" />
+              <Handle type="source" position={Position.Left} id={`p-l-${col.name}`} className="sk-port" title={t("node.drag")} />
+              <Handle type="source" position={Position.Right} id={`p-r-${col.name}`} className="sk-port" title={t("node.drag")} />
               <Handle type="source" position={Position.Left} id={h.sl} isConnectable={false} />
               <Handle type="source" position={Position.Right} id={h.sr} isConnectable={false} />
               <Handle type="target" position={Position.Left} id={h.tl} isConnectable={false} />
@@ -105,11 +109,11 @@ export const TableNode = memo(function TableNode({ id, data, selected }: NodePro
 
               <span className="flex w-4 shrink-0 justify-center">
                 {col.primaryKey ? (
-                  <KeyRound className="size-3.5 text-brand-amber" aria-label="Primary key" />
+                  <KeyRound className="size-3.5 text-brand-amber" aria-label={t("node.pk")} />
                 ) : isFk ? (
-                  <Link2 className="size-3.5 text-primary" aria-label="Foreign key" />
+                  <Link2 className="size-3.5 text-primary" aria-label={t("node.fk")} />
                 ) : col.unique ? (
-                  <Fingerprint className="size-3.5 text-muted-foreground" aria-label="Unique" />
+                  <Fingerprint className="size-3.5 text-muted-foreground" aria-label={t("node.unique")} />
                 ) : null}
               </span>
 
@@ -122,7 +126,7 @@ export const TableNode = memo(function TableNode({ id, data, selected }: NodePro
                     <TooltipTrigger asChild>
                       <span className="text-muted-foreground/60">?</span>
                     </TooltipTrigger>
-                    <TooltipContent>Nullable</TooltipContent>
+                    <TooltipContent>{t("node.nullable")}</TooltipContent>
                   </Tooltip>
                 ) : null}
               </span>
@@ -134,7 +138,7 @@ export const TableNode = memo(function TableNode({ id, data, selected }: NodePro
             data-new-column
             className="mx-1.5 mt-1 hidden h-7 items-center justify-center gap-1.5 rounded-md border border-dashed border-primary/50 text-[11.5px] text-primary group-hover/table:flex"
           >
-            <Plus className="size-3" /> New foreign key column
+            <Plus className="size-3" /> {t("node.newFk")}
           </li>
         )}
       </ul>

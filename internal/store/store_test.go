@@ -245,3 +245,78 @@ func TestMigratesV1Database(t *testing.T) {
 		t.Fatalf("timestamps not normalized: %q %q", list[0].CreatedAt, list[0].UpdatedAt)
 	}
 }
+
+func TestVersions(t *testing.T) {
+	s := open(t)
+	mine, theirs := s.Projects("alice"), s.Projects("bob")
+	p, err := mine.Create("Shop", `{"tables":[]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t0 := time.Now().UTC()
+	v := Version{ID: uuid.NewString(), ProjectID: p.ID, CreatedAt: formatTime(t0), UpdatedAt: formatTime(t0), Author: "Alice",
+		Actions: `[{"kind":"add-table","params":{"table":"orders"}}]`, SQL: "CREATE TABLE orders ();", DBML: "Table orders {}", Model: `{"tables":[1]}`}
+	if err := mine.PutVersion(v); err != nil {
+		t.Fatal(err)
+	}
+	// A merged edit updates the same version; an older copy is ignored.
+	v2 := v
+	v2.UpdatedAt, v2.SQL = formatTime(t0.Add(time.Second)), "CREATE TABLE orders (id int);"
+	if err := mine.PutVersion(v2); err != nil {
+		t.Fatal(err)
+	}
+	if err := mine.PutVersion(v); err != nil {
+		t.Fatal(err)
+	}
+	got, err := mine.Version(p.ID, v.ID)
+	if err != nil || got.SQL != v2.SQL || got.Author != "Alice" {
+		t.Fatalf("version: %+v %v", got, err)
+	}
+	list, err := mine.Versions(p.ID)
+	if err != nil || len(list) != 1 || list[0].SQL != "" || list[0].Model != "" {
+		t.Fatalf("listing should be light: %+v %v", list, err)
+	}
+	// Other owners see nothing and cannot write.
+	if _, err := theirs.Versions(p.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("other owner listed versions: %v", err)
+	}
+	v3 := v
+	v3.ID = uuid.NewString()
+	if err := theirs.PutVersion(v3); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("other owner wrote a version: %v", err)
+	}
+	// Bad input.
+	bad := v3
+	bad.Actions = `{}`
+	if err := mine.PutVersion(bad); err == nil {
+		t.Fatal("accepted non-array actions")
+	}
+	// Deleting the project drops its versions.
+	if err := mine.Delete(p.ID); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	s.db.QueryRow(`SELECT count(*) FROM project_versions`).Scan(&n)
+	if n != 0 {
+		t.Fatalf("%d versions left after delete", n)
+	}
+}
+
+func TestVersionsArePruned(t *testing.T) {
+	s := open(t)
+	r := s.Projects(LocalOwner)
+	p, _ := r.Create("Big", `{}`)
+	t0 := time.Now().UTC()
+	for i := 0; i < MaxVersions+5; i++ {
+		ts := formatTime(t0.Add(time.Duration(i) * time.Second))
+		if err := r.PutVersion(Version{ID: uuid.NewString(), ProjectID: p.ID, CreatedAt: ts, UpdatedAt: ts, Actions: `[]`, Model: `{}`}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list, _ := r.Versions(p.ID)
+	var n int
+	s.db.QueryRow(`SELECT count(*) FROM project_versions`).Scan(&n)
+	if n != MaxVersions || len(list) != MaxVersions || list[0].CreatedAt != formatTime(t0.Add(time.Duration(MaxVersions+4)*time.Second)) {
+		t.Fatalf("kept %d (listed %d)", n, len(list))
+	}
+}

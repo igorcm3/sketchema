@@ -19,6 +19,9 @@ interface ViewState {
   /** The PNG export dialog. */
   exportOpen: boolean;
   setExportOpen: (open: boolean) => void;
+  /** The history (audit timeline) panel. */
+  historyOpen: boolean;
+  setHistoryOpen: (open: boolean) => void;
 }
 
 export const useViewStore = create<ViewState>()(
@@ -30,6 +33,8 @@ export const useViewStore = create<ViewState>()(
       setExporting: (exporting) => set({ exporting }),
       exportOpen: false,
       setExportOpen: (exportOpen) => set({ exportOpen }),
+      historyOpen: false,
+      setHistoryOpen: (historyOpen) => set({ historyOpen }),
     }),
     // Only the label preference is remembered.
     { name: "sketchema-view", partialize: (s) => ({ labels: s.labels }) },

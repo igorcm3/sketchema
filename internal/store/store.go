@@ -82,6 +82,19 @@ var migrations = []string{
 		WHEN instr(updated_at, '.') = 0 THEN substr(updated_at, 1, 19) || '.000000000Z'
 		ELSE substr(updated_at, 1, 20) || substr(substr(updated_at, 21, length(updated_at) - 21) || '000000000', 1, 9) || 'Z'
 	END;`,
+	// v4: versions of each project for the audit timeline
+	`CREATE TABLE project_versions (
+		id         TEXT PRIMARY KEY,
+		project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+		created_at TEXT NOT NULL,
+		updated_at TEXT NOT NULL,
+		author     TEXT NOT NULL DEFAULT '',
+		actions    TEXT NOT NULL DEFAULT '[]',
+		sql        TEXT NOT NULL DEFAULT '',
+		dbml       TEXT NOT NULL DEFAULT '',
+		model      TEXT NOT NULL
+	);
+	CREATE INDEX project_versions_project ON project_versions (project_id, created_at);`,
 }
 
 // DefaultPath returns the database path inside the user's config directory,

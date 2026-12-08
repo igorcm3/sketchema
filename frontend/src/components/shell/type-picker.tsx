@@ -3,6 +3,7 @@ import { Check, ChevronsUpDown, PenLine } from "lucide-react";
 import { useState } from "react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useSchemaStore } from "@/store/schema";
 
@@ -27,7 +28,7 @@ export function TypePicker({
   const [search, setSearch] = useState("");
   const typed = search.trim();
   const builtIn = COLUMN_TYPES[dialect];
-  const exact = typed && [...builtIn, ...enums.map((e) => e.id)].some((t) => t.toLowerCase() === typed.toLowerCase());
+  const exact = typed && [...builtIn, ...enums.map((e) => e.id)].some((x) => x.toLowerCase() === typed.toLowerCase());
 
   const pick = (type: string) => {
     onChange(type);
@@ -40,7 +41,7 @@ export function TypePicker({
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`Type: ${value}`}
+          aria-label={t("type.button", { type: value })}
           className={cn(
             "flex min-w-0 items-center gap-1 rounded font-mono text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground",
             variant === "inline" ? "max-w-[45%] shrink-0 px-1 py-0.5" : "h-8 w-full justify-between rounded-md border bg-background px-2 text-[12px] text-foreground",
@@ -54,7 +55,7 @@ export function TypePicker({
       <PopoverContent className="w-60 p-0" align="end" onKeyDown={(e) => e.stopPropagation()}>
         <Command>
           <CommandInput
-            placeholder="Search or type a custom type…"
+            placeholder={t("type.search")}
             value={search}
             onValueChange={setSearch}
             onKeyDown={(e) => {
@@ -63,18 +64,18 @@ export function TypePicker({
             }}
           />
           <CommandList className="max-h-64">
-            <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">No built-in type matches.</CommandEmpty>
+            <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">{t("type.none")}</CommandEmpty>
             {typed && !exact && (
-              <CommandGroup heading="Custom">
+              <CommandGroup heading={t("type.custom")}>
                 <CommandItem value={`custom:${typed}`} onSelect={() => pick(typed)} className="font-mono text-xs">
                   <PenLine className="size-3.5" />
-                  Use “{typed}”
-                  {!isKnownType(typed, dialect) && <span className="ml-auto font-sans text-[10px] text-muted-foreground">custom</span>}
+                  {t("type.use", { type: typed })}
+                  {!isKnownType(typed, dialect) && <span className="ml-auto font-sans text-[10px] text-muted-foreground">{t("type.customTag")}</span>}
                 </CommandItem>
               </CommandGroup>
             )}
             {enums.length > 0 && (
-              <CommandGroup heading="Enums">
+              <CommandGroup heading={t("type.enums")}>
                 {enums.map((e) => (
                   <CommandItem key={e.id} value={e.id} onSelect={() => pick(e.id)} className="font-mono text-xs">
                     {e.id}
@@ -83,11 +84,11 @@ export function TypePicker({
                 ))}
               </CommandGroup>
             )}
-            <CommandGroup heading={`${dialect === "postgres" ? "PostgreSQL" : dialect === "mysql" ? "MySQL" : "SQLite"} types`}>
-              {builtIn.map((t) => (
-                <CommandItem key={t} value={t} onSelect={() => pick(t)} className="font-mono text-xs">
-                  {t}
-                  {value === t && <Check className="ml-auto size-3.5" />}
+            <CommandGroup heading={t("type.builtIn", { dialect: dialect === "postgres" ? "PostgreSQL" : dialect === "mysql" ? "MySQL" : "SQLite" })}>
+              {builtIn.map((ty) => (
+                <CommandItem key={ty} value={ty} onSelect={() => pick(ty)} className="font-mono text-xs">
+                  {ty}
+                  {value === ty && <Check className="ml-auto size-3.5" />}
                 </CommandItem>
               ))}
             </CommandGroup>

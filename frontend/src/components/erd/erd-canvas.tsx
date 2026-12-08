@@ -17,12 +17,14 @@ import { Grid2x2Plus, Loader2, Sparkles, Table2 } from "lucide-react";
 import "@xyflow/react/dist/style.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { demoSchema } from "@/demo/schema";
 import { useLayoutStore } from "@/store/layout";
 import { useLintIssues } from "@/store/lint";
 import { useRelationDialog } from "@/store/relation-dialog";
 import { notifyProjectShown } from "@/store/projects";
+import { action } from "@/lib/actions";
 import { useSchemaStore } from "@/store/schema";
 import { useViewStore } from "@/store/view";
 import { CanvasDock } from "./canvas-dock";
@@ -49,7 +51,7 @@ function neighborsOf(model: SchemaModel, id: string | null): Set<string> {
 function checksFor(issues: Issue[], id: string): TableNodeType["data"]["checks"] {
   const mine = issues.filter((i) => i.table === id && i.severity !== "info");
   if (!mine.length) return undefined;
-  return { severity: mine.some((i) => i.severity === "error") ? "error" : "warning", messages: mine.map((i) => i.message) };
+  return { severity: mine.some((i) => i.severity === "error") ? "error" : "warning", issues: mine };
 }
 
 function buildNodes(model: SchemaModel, focus: string | null, hovering: boolean, issues: Issue[] = []): TableNodeType[] {
@@ -166,7 +168,7 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
     <div className="relative h-full w-full">
       {!framed && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center" aria-busy="true">
-          <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="Loading diagram" />
+          <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label={t("canvas.loading")} />
         </div>
       )}
       <ReactFlow<TableNodeType, RelationEdgeType>
@@ -215,8 +217,8 @@ export function ErdCanvas({ theme }: { theme: "light" | "dark" }) {
 
 function EmptyCanvas() {
   const loadDemo = () => {
-    const { model, loadModel } = useSchemaStore.getState();
-    loadModel({ ...structuredClone(demoSchema), dialect: model.dialect });
+    const { model, commit } = useSchemaStore.getState();
+    commit({ ...structuredClone(demoSchema), dialect: model.dialect }, action("load-demo"));
   };
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-8">
@@ -225,19 +227,19 @@ function EmptyCanvas() {
           <Table2 className="size-5" />
         </div>
         <div className="space-y-1">
-          <h2 className="text-sm font-semibold">Empty diagram</h2>
+          <h2 className="text-sm font-semibold">{t("canvas.emptyTitle")}</h2>
           <p className="text-xs text-muted-foreground">
-            Write SQL or DBML in the left panel, add a table here, or start from the sample schema.
+            {t("canvas.emptyBody")}
           </p>
         </div>
         <div className="flex justify-center gap-2">
           <Button size="sm" onClick={() => useSchemaStore.getState().addTable({ x: 0, y: 0 })}>
             <Grid2x2Plus className="size-3.5" />
-            Add table
+            {t("canvas.addTable")}
           </Button>
           <Button size="sm" variant="outline" onClick={loadDemo}>
             <Sparkles className="size-3.5" />
-            Sample schema
+            {t("canvas.sample")}
           </Button>
         </div>
       </div>

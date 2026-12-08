@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { t } from "@/i18n";
 import { useSchemaStore } from "@/store/schema";
 
 export interface PendingRename {
@@ -92,8 +93,7 @@ export function RenameCascadeDialog({ pending, onClose }: { pending: PendingRena
             {pending.to}
           </DialogTitle>
           <DialogDescription>
-            {rows.length === 1 ? "1 column references" : `${rows.length} columns reference`} this column. Relations stay
-            connected either way. Rename the referencing columns too?
+            {t("cascade.body", { count: rows.length })}
           </DialogDescription>
         </DialogHeader>
 
@@ -117,7 +117,7 @@ export function RenameCascadeDialog({ pending, onClose }: { pending: PendingRena
                 disabled={!r.checked}
                 onChange={(e) => update(i, { name: e.target.value })}
                 className="h-7 w-40 font-mono text-[12px]"
-                aria-label={`New name for ${tableName(r.tableId)}.${r.column}`}
+                aria-label={t("cascade.newName", { column: `${tableName(r.tableId)}.${r.column}` })}
               />
             </div>
           ))}
@@ -127,14 +127,14 @@ export function RenameCascadeDialog({ pending, onClose }: { pending: PendingRena
 
         <DialogFooter className="gap-2 sm:justify-between">
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => apply(false)}>
-              Only {pending.from}
+              {t("cascade.only", { column: pending.from })}
             </Button>
             <Button ref={primary} onClick={() => apply(true)} disabled={selected.length === 0}>
-              Rename {selected.length + 1} columns
+              {t("cascade.renameAll", { count: selected.length + 1 })}
             </Button>
           </div>
         </DialogFooter>

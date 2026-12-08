@@ -8,5 +8,5 @@ export function emitProjectChanged(id: string) {
 
 export function onProjectChanged(l: Listener): () => void {
   listeners.add(l);
-  return () => listeners.delete(l);
+  return () => void listeners.delete(l);
 }

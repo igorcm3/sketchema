@@ -152,7 +152,11 @@ func (r *Projects) SaveModel(id, model string) error {
 // kept so other devices learn about the deletion.
 func (r *Projects) Delete(id string) error {
 	ts := now()
-	return r.exec1(`UPDATE projects SET model = '{}', deleted_at = ?, updated_at = ? WHERE id = ? AND owner_id = ? AND deleted_at = ''`, ts, ts, id, r.owner)
+	if err := r.exec1(`UPDATE projects SET model = '{}', deleted_at = ?, updated_at = ? WHERE id = ? AND owner_id = ? AND deleted_at = ''`, ts, ts, id, r.owner); err != nil {
+		return err
+	}
+	_, err := r.db.Exec(`DELETE FROM project_versions WHERE project_id = ?`, id)
+	return err
 }
 
 func parseTime(s string) (time.Time, error) {
@@ -229,6 +233,11 @@ func (r *Projects) Put(p Project) (ProjectMeta, error) {
 		if _, err := tx.Exec(`UPDATE projects SET name = ?, model = ?, updated_at = ?, deleted_at = ? WHERE id = ?`,
 			p.Name, p.Model, p.UpdatedAt, p.DeletedAt, p.ID); err != nil {
 			return ProjectMeta{}, err
+		}
+		if p.DeletedAt != "" {
+			if _, err := tx.Exec(`DELETE FROM project_versions WHERE project_id = ?`, p.ID); err != nil {
+				return ProjectMeta{}, err
+			}
 		}
 	}
 	return p.ProjectMeta, tx.Commit()

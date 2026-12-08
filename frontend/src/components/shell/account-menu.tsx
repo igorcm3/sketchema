@@ -8,6 +8,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { t } from "@/i18n";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { type SyncState, useAccountStore } from "@/store/account";
@@ -20,13 +21,13 @@ const isMac = typeof navigator !== "undefined" && navigator.userAgent.includes("
 export function syncLabel(sync: SyncState, lastSyncAt: string | null): string {
   switch (sync) {
     case "syncing":
-      return "Syncing…";
+      return t("sync.syncing");
     case "offline":
-      return "Offline · changes sync when the server is back";
+      return t("sync.offline");
     case "error":
-      return "Sync failed";
+      return t("sync.failed");
     default:
-      return lastSyncAt ? `Synced ${timeAgo(lastSyncAt)}` : "Not synced yet";
+      return lastSyncAt ? t("sync.synced", { when: timeAgo(lastSyncAt) }) : t("sync.never");
   }
 }
 
@@ -43,7 +44,7 @@ export function AccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" className="relative rounded-full p-0" aria-label={user ? `Account: ${user.name}` : "Account and settings"}>
+        <Button variant="ghost" size="icon-sm" className="relative rounded-full p-0" aria-label={user ? t("account.button", { name: user.name }) : t("account.buttonSignedOut")}>
           <Avatar name={name} seed={user?.id} size={26} className="ring-1 ring-border" />
           {dot && <span className={cn("absolute right-0 bottom-0 size-2 rounded-full ring-2 ring-sidebar", dot)} aria-hidden="true" />}
         </Button>
@@ -52,8 +53,8 @@ export function AccountMenu() {
         <div className="flex items-center gap-3 px-2 py-2">
           <Avatar name={name} seed={user?.id} size={36} />
           <div className="min-w-0">
-            <div className="truncate text-sm font-medium">{user?.name ?? (localName || "Local profile")}</div>
-            <div className="truncate text-xs text-muted-foreground">{user?.email ?? "Not signed in · saved on this device"}</div>
+            <div className="truncate text-sm font-medium">{user?.name ?? (localName || t("account.localProfile"))}</div>
+            <div className="truncate text-xs text-muted-foreground">{user?.email ?? t("account.notSignedIn")}</div>
           </div>
         </div>
         {user && (
@@ -65,29 +66,29 @@ export function AccountMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => show("profile")}>
           <UserRound className="size-3.5" />
-          Profile
+          {t("settings.profile")}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => show("preferences")}>
           <Settings className="size-3.5" />
-          Settings
+          {t("settings.title")}
           <DropdownMenuShortcut>{isMac ? "⌘," : "Ctrl+,"}</DropdownMenuShortcut>
         </DropdownMenuItem>
         {user && (
           <DropdownMenuItem onSelect={() => void useAccountStore.getState().syncNow()} disabled={sync === "syncing"}>
             <RefreshCw className={cn("size-3.5", sync === "syncing" && "animate-spin")} />
-            Sync now
+            {t("sync.now")}
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
         {user ? (
           <DropdownMenuItem onSelect={() => void useAccountStore.getState().signOut()}>
             <LogOut className="size-3.5" />
-            Sign out
+            {t("account.signOut")}
           </DropdownMenuItem>
         ) : (
           <DropdownMenuItem onSelect={() => show("account")}>
             <LogIn className="size-3.5" />
-            Sign in to sync…
+            {t("account.signInToSync")}
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>

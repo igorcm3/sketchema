@@ -8,5 +8,5 @@ export * from "./edit/relations";
 export { convertDialect } from "./edit/dialect";
 export { defaultFkName, defaultIndexName, IDENTIFIER } from "./edit/naming";
 export { mergeParsed, nextPosition, TABLE_PALETTE } from "./parse/merge";
-export { lintModel, locateIssue, type Issue, type Severity } from "./lint";
+export { lintModel, locateIssue, quickFixes, applyQuickFix, type Issue, type QuickFix, type Severity } from "./lint";
 export type { Diagnostic, ParseResult, SourceLanguage } from "./parse";

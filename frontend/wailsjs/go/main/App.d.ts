@@ -14,13 +14,19 @@ export function GetProject(arg1:string):Promise<store.Project>;
 
 export function GetSetting(arg1:string):Promise<string>;
 
+export function GetVersion(arg1:string,arg2:string):Promise<store.Version>;
+
 export function GetWorkspace():Promise<store.Workspace>;
 
 export function ListAllProjects():Promise<Array<store.ProjectMeta>>;
 
 export function ListProjects():Promise<Array<store.ProjectMeta>>;
 
+export function ListVersions(arg1:string):Promise<Array<store.Version>>;
+
 export function PutProject(arg1:store.Project):Promise<store.ProjectMeta>;
+
+export function PutVersion(arg1:store.Version):Promise<void>;
 
 export function RenameProject(arg1:string,arg2:string):Promise<void>;
 

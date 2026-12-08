@@ -26,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { t } from "@/i18n";
 import type { ProjectMeta } from "@/lib/projects-repo";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -52,7 +53,7 @@ export function ProjectTabs() {
 
   return (
     <div className="flex min-w-0 items-center gap-1">
-      <div role="tablist" aria-label="Projects" className="no-scrollbar flex min-w-0 items-center gap-0.5 overflow-x-auto py-1">
+      <div role="tablist" aria-label={t("tabs.projects")} className="no-scrollbar flex min-w-0 items-center gap-0.5 overflow-x-auto py-1">
         {open.map((p) => (
           <ProjectTab
             key={p.id}
@@ -75,12 +76,12 @@ export function ProjectTabs() {
             size="icon-xs"
             className="app-no-drag shrink-0 text-muted-foreground"
             onClick={() => void newProject()}
-            aria-label="New project"
+            aria-label={t("tabs.new")}
           >
             <Plus className="size-3.5" />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>New project</TooltipContent>
+        <TooltipContent>{t("tabs.new")}</TooltipContent>
       </Tooltip>
       <AllProjectsMenu onDelete={setDeleting} />
       <DeleteProjectDialog project={deleting} onOpenChange={(o) => !o && setDeleting(null)} />
@@ -133,7 +134,7 @@ function ProjectTab({
               )}
             >
               {loading ? (
-                <Loader2 className="size-3 shrink-0 animate-spin text-primary" aria-label="Opening" />
+                <Loader2 className="size-3 shrink-0 animate-spin text-primary" aria-label={t("loading.opening")} />
               ) : (
                 <span
                   className={cn("size-2 shrink-0 rounded-full transition-opacity", !active && "opacity-60 group-hover:opacity-100")}
@@ -147,7 +148,7 @@ function ProjectTab({
               )}
               <button
                 type="button"
-                aria-label={`Close ${project.name}`}
+                aria-label={t("tabs.close", { name: project.name })}
                 onClick={(e) => {
                   e.stopPropagation();
                   onClose();
@@ -164,22 +165,22 @@ function ProjectTab({
         </ContextMenuTrigger>
         <TooltipContent side="bottom" className="flex flex-col gap-0.5">
           <span className="font-medium">{project.name}</span>
-          <span className="opacity-70">Edited {timeAgo(project.updatedAt)} · double-click to rename</span>
+          <span className="opacity-70">{t("tabs.tooltip", { when: timeAgo(project.updatedAt) })}</span>
         </TooltipContent>
       </Tooltip>
       <ContextMenuContent className="w-44">
         <ContextMenuItem onSelect={onStartRename}>
           <Pencil className="size-3.5" />
-          Rename
+          {t("tabs.rename")}
         </ContextMenuItem>
         <ContextMenuItem onSelect={onClose}>
           <X className="size-3.5" />
-          Close tab
+          {t("tabs.closeTab")}
         </ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem variant="destructive" onSelect={onDelete}>
           <Trash2 className="size-3.5" />
-          Delete project…
+          {t("tabs.deleteMenu")}
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
@@ -211,7 +212,7 @@ function RenameInput({ project, onDone }: { project: ProjectMeta; onDone: () => 
   return (
     <input
       ref={ref}
-      aria-label="Project name"
+      aria-label={t("tabs.name")}
       value={value}
       maxLength={120}
       size={Math.max(6, Math.min(value.length + 1, 24))}
@@ -242,15 +243,15 @@ function AllProjectsMenu({ onDelete }: { onDelete: (p: ProjectMeta) => void }) {
       <Tooltip>
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-xs" className="app-no-drag shrink-0 text-muted-foreground" aria-label="All projects">
+            <Button variant="ghost" size="icon-xs" className="app-no-drag shrink-0 text-muted-foreground" aria-label={t("tabs.all")}>
               <FolderOpen className="size-3.5" />
             </Button>
           </DropdownMenuTrigger>
         </TooltipTrigger>
-        <TooltipContent>All projects</TooltipContent>
+        <TooltipContent>{t("tabs.all")}</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="start" className="w-64">
-        <DropdownMenuLabel>Projects on this computer</DropdownMenuLabel>
+        <DropdownMenuLabel>{t("tabs.onComputer")}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <div className="max-h-72 overflow-y-auto">
           {metas.map((m) => (
@@ -258,12 +259,12 @@ function AllProjectsMenu({ onDelete }: { onDelete: (p: ProjectMeta) => void }) {
               <span className="size-2 shrink-0 rounded-full" style={{ background: projectColor(m.id) }} />
               <span className="flex min-w-0 flex-col">
                 <span className="truncate">{m.name}</span>
-                <span className="text-[11px] text-muted-foreground">Edited {timeAgo(m.updatedAt)}</span>
+                <span className="text-[11px] text-muted-foreground">{t("tabs.edited", { when: timeAgo(m.updatedAt) })}</span>
               </span>
               {openIds.includes(m.id) && <Check className="size-3.5 text-muted-foreground" />}
               <button
                 type="button"
-                aria-label={`Delete ${m.name}`}
+                aria-label={t("tabs.delete", { name: m.name })}
                 onClick={(e) => {
                   e.stopPropagation();
                   e.preventDefault();
@@ -293,14 +294,14 @@ function DeleteProjectDialog({
     <Dialog open={!!project} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Delete “{project?.name}”?</DialogTitle>
+          <DialogTitle>{t("tabs.deleteTitle", { name: project?.name ?? "" })}</DialogTitle>
           <DialogDescription>
-            The project and its diagram are removed from this computer. This cannot be undone.
+            {t("tabs.deleteBody")}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             variant="destructive"
@@ -309,7 +310,7 @@ function DeleteProjectDialog({
               onOpenChange(false);
             }}
           >
-            Delete project
+            {t("tabs.deleteConfirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

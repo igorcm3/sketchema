@@ -156,6 +156,33 @@ func (a *App) DeleteProject(id string) error {
 	return p.Delete(id)
 }
 
+// ListVersions lists a project's audit versions, newest first (without SQL, DBML or model).
+func (a *App) ListVersions(projectID string) ([]store.Version, error) {
+	p, err := a.projects()
+	if err != nil {
+		return nil, err
+	}
+	return p.Versions(projectID)
+}
+
+// GetVersion returns one version in full.
+func (a *App) GetVersion(projectID, id string) (store.Version, error) {
+	p, err := a.projects()
+	if err != nil {
+		return store.Version{}, err
+	}
+	return p.Version(projectID, id)
+}
+
+// PutVersion records or updates a version (newer copy wins).
+func (a *App) PutVersion(v store.Version) error {
+	p, err := a.projects()
+	if err != nil {
+		return err
+	}
+	return p.PutVersion(v)
+}
+
 // GetWorkspace returns the open project tabs.
 func (a *App) GetWorkspace() (store.Workspace, error) {
 	s, err := a.db()

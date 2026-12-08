@@ -1,6 +1,7 @@
 import { FolderOpen, Plus } from "lucide-react";
 import { LogoMark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/i18n";
 import { timeAgo } from "@/lib/time";
 import { useProjectsStore } from "@/store/projects";
 
@@ -8,21 +9,22 @@ import { useProjectsStore } from "@/store/projects";
 export function NoProject() {
   const metas = useProjectsStore((s) => s.metas);
   const { newProject, activate } = useProjectsStore.getState();
+  const t = useT();
   return (
     <div className="flex flex-1 items-center justify-center bg-background p-8">
       <div className="w-full max-w-sm space-y-6 text-center">
         <LogoMark className="mx-auto size-12" />
         <div className="space-y-1">
-          <h1 className="text-base font-semibold">No project open</h1>
-          <p className="text-sm text-muted-foreground">Start a new diagram or reopen one saved on this computer.</p>
+          <h1 className="text-base font-semibold">{t("empty.title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("empty.body")}</p>
         </div>
         <Button onClick={() => void newProject()}>
           <Plus className="size-4" />
-          New project
+          {t("tabs.new")}
         </Button>
         {metas.length > 0 && (
           <div className="space-y-1 text-left">
-            <h2 className="px-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Recent</h2>
+            <h2 className="px-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{t("empty.recent")}</h2>
             {metas.slice(0, 6).map((m) => (
               <button
                 key={m.id}

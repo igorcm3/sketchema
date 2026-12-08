@@ -10,7 +10,7 @@ A desktop ER diagram tool that works offline. Open source.</p>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-5b5bf6"></a>
-  <img alt="Status: early preview" src="https://img.shields.io/badge/status-early%20preview-f5a524">
+  <img alt="Status: v0 preview" src="https://img.shields.io/badge/status-v0%20preview-f5a524">
 </p>
 
 <p align="center"><img alt="Sketchema app, dark theme" src="docs/screenshot-dark.png" width="900"></p>
@@ -20,18 +20,26 @@ A desktop ER diagram tool that works offline. Open source.</p>
 Sketchema turns SQL into a clear, good-looking entity-relationship diagram, and turns edits on the
 diagram back into SQL. It runs on your machine, needs no account and no internet once installed.
 
-> **Status:** early preview. The app shell, canvas and brand are in place; parsing and editing are next.
-> See the [roadmap](#roadmap).
+> **Status:** version 0 preview. Editing, checks, history and sync work; installers and live database
+> import are next. See the [roadmap](#roadmap).
 
-## Features (planned for v1)
+## Features
 
 - **SQL ⇄ diagram** for PostgreSQL, MySQL and SQLite, plus **DBML** (import your dbdiagram.io projects).
-- **Readable canvas**: table cards, crow's foot relations, hover to trace relations, auto-layout, light and dark themes.
-- **Edit visually**: add tables and columns, drag a column onto another to create a foreign key, get SQL back.
-- **Local projects**: autosave, version snapshots, project files you can keep in git.
-- **Import from a live database** (read-only introspection) with credentials kept in your OS keychain.
-- **Schema suggestions offline**: missing FK indexes, tables without primary keys, type mismatches, naming drift.
-- **Export**: SQL, DBML, PNG, SVG, Markdown data dictionary.
+- **Readable canvas**: table cards, crow's foot relations, hover to trace relations, light and dark themes.
+- **Edit visually**: add tables and columns, drag a column onto another table to create a foreign key, turn
+  many-to-many relations into junction tables, get SQL back.
+- **Undo and redo** for every change (⌘Z / ⇧⌘Z, or the buttons in the canvas dock).
+- **History**: every saved state is a version on a timeline, with a SQL or DBML diff and one-click restore.
+- **Schema checks offline**: missing FK indexes, tables without primary keys, type mismatches, naming drift.
+  Most have a **quick fix**: click the light bulb and the check goes away.
+- **Local projects** in tabs, with autosave; optional account to sync projects and history between devices.
+- **Export**: SQL, DBML and PNG.
+- **Languages**: English, Português (Brasil), Español, Français, Deutsch, Italiano, 日本語 and 简体中文. The
+  default follows your system; change it in Settings → Preferences → Language.
+
+Planned for v1: import from a live database (read-only, credentials in your OS keychain), SVG and Markdown
+data dictionary export, installers for macOS, Windows and Linux.
 
 Later: optional AI suggestions with your own key or a local model (Ollama), migration diffs, real-time collaboration, a web version.
 
@@ -40,12 +48,12 @@ Later: optional AI suggestions with your own key or a local model (Ollama), migr
 | Milestone | Scope |
 | --- | --- |
 | M0 | Foundation: desktop shell, canvas preview, brand, governance ✅ |
-| M1 | Core: SQL/DBML parsers and per-dialect generators |
-| M2 | Canvas editing and auto-layout |
-| M3 | Code editor with two-way sync |
-| M4 | Local persistence, autosave, snapshots |
+| M1 | Core: SQL/DBML parsers and per-dialect generators ✅ |
+| M2 | Canvas editing (auto-layout still to come) ✅ |
+| M3 | Code editor with two-way sync ✅ |
+| M4 | Local persistence, autosave, version history ✅ |
 | M5 | Live database import (read-only) |
-| M6 | Offline schema lint |
+| M6 | Offline schema lint with quick fixes ✅ |
 | M7 | Exports and installers (macOS, Windows, Linux) |
 
 Work is tracked with [OpenSpec](https://github.com/Fission-AI/OpenSpec) in [`openspec/`](openspec).

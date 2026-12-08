@@ -1,7 +1,9 @@
 import { emptySchema, type SchemaModel } from "@sketchema/core";
 import { create } from "zustand";
 import { demoSchema } from "@/demo/schema";
+import { t } from "@/i18n";
 import { emitProjectChanged } from "@/lib/events";
+import { ensureBaseline, recordVersion } from "@/lib/versions";
 import { type ProjectMeta, projectsRepo } from "@/lib/projects-repo";
 import { usePreferences } from "./preferences";
 import { useSchemaStore } from "./schema";
@@ -88,7 +90,8 @@ export const useProjectsStore = create<ProjectsState>()((set, get) => {
     const p = await repo.get(id);
     loadedModel = p.model;
     dirty = false;
-    useSchemaStore.getState().loadModel(p.model);
+    useSchemaStore.getState().loadModel(p.model, id);
+    void ensureBaseline(id, p.name, p.model);
   };
 
   /** Loads a project behind the loading state and makes it active. */
@@ -101,7 +104,8 @@ export const useProjectsStore = create<ProjectsState>()((set, get) => {
       loadedModel = p.model;
       dirty = false;
       const shown = waitUntilShown();
-      useSchemaStore.getState().loadModel(p.model);
+      useSchemaStore.getState().loadModel(p.model, id);
+      void ensureBaseline(id, p.name, p.model);
       apply();
       await shown;
     } finally {
@@ -114,7 +118,7 @@ export const useProjectsStore = create<ProjectsState>()((set, get) => {
       let metas = await repo.list();
       if (metas.length === 0) {
         // First run: start with the demo so the canvas is not empty.
-        await repo.create("Project tracker", demoSchema);
+        await repo.create(t("projects.demoName"), demoSchema);
         metas = await repo.list();
       }
       const ws = await repo.getWorkspace();
@@ -150,6 +154,7 @@ export const useProjectsStore = create<ProjectsState>()((set, get) => {
       set({ saveState: "saving" });
       try {
         await repo.save(activeId, model);
+        await recordVersion(activeId, model);
         emitProjectChanged(activeId);
         const now = new Date().toISOString();
         set((s) => ({
@@ -185,7 +190,8 @@ export const useProjectsStore = create<ProjectsState>()((set, get) => {
       emitProjectChanged(meta.id);
       loadedModel = model;
       dirty = false;
-      useSchemaStore.getState().loadModel(model);
+      useSchemaStore.getState().loadModel(model, meta.id);
+      void ensureBaseline(meta.id, meta.name, model);
       set((s) => ({
         metas: [meta, ...s.metas],
         openIds: [...s.openIds, meta.id],

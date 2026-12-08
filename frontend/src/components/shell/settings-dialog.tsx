@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { detectLocale, type LanguagePreference, LOCALES, type MessageKey, t } from "@/i18n";
 import { api, ApiError } from "@/lib/api";
 import { type ProjectMeta, parseTime, projectsRepo } from "@/lib/projects-repo";
 import { formatDate, timeAgo } from "@/lib/time";
@@ -38,13 +39,16 @@ import { Avatar } from "./avatar";
 import { projectColor } from "./project-tabs";
 import { DIALECTS } from "./top-bar";
 
-const SECTIONS: { id: SettingsSection; label: string; icon: typeof UserRound; description: string }[] = [
-  { id: "profile", label: "Profile", icon: UserRound, description: "How you appear in Sketchema." },
-  { id: "preferences", label: "Preferences", icon: SlidersHorizontal, description: "Appearance and defaults for new projects." },
-  { id: "account", label: "Account", icon: Cloud, description: "Sign in to back up projects and open them on other devices." },
-  { id: "data", label: "Projects & data", icon: Database, description: "What is saved, where, and when it last changed." },
-  { id: "about", label: "About", icon: Info, description: "Version and license." },
+const SECTIONS: { id: SettingsSection; icon: typeof UserRound }[] = [
+  { id: "profile", icon: UserRound },
+  { id: "preferences", icon: SlidersHorizontal },
+  { id: "account", icon: Cloud },
+  { id: "data", icon: Database },
+  { id: "about", icon: Info },
 ];
+
+const sectionLabel = (id: SettingsSection) => t(`settings.section.${id}` as MessageKey);
+const sectionDescription = (id: SettingsSection) => t(`settings.section.${id}Desc` as MessageKey);
 
 /** Settings in a centered modal with a sidebar of sections. */
 export function SettingsDialog() {
@@ -57,8 +61,8 @@ export function SettingsDialog() {
     <Dialog open={open} onOpenChange={(o) => !o && close()}>
       <DialogContent className="h-[min(600px,calc(100dvh-4rem))] gap-0 overflow-hidden p-0 sm:max-w-[840px]">
         <div className="grid h-full min-h-0 grid-cols-[208px_1fr]">
-          <nav className="flex flex-col gap-0.5 border-r bg-sidebar p-3" aria-label="Settings sections">
-            <div className="px-2 pt-1 pb-3 text-sm font-semibold">Settings</div>
+          <nav className="flex flex-col gap-0.5 border-r bg-sidebar p-3" aria-label={t("settings.sections")}>
+            <div className="px-2 pt-1 pb-3 text-sm font-semibold">{t("settings.title")}</div>
             {SECTIONS.map((s) => (
               <button
                 key={s.id}
@@ -71,14 +75,14 @@ export function SettingsDialog() {
                 )}
               >
                 <s.icon className="size-4" />
-                {s.label}
+                {sectionLabel(s.id)}
               </button>
             ))}
           </nav>
           <div className="flex min-h-0 flex-col">
             <header className="border-b px-7 pt-6 pb-4">
-              <DialogTitle className="text-base">{current.label}</DialogTitle>
-              <DialogDescription className="mt-0.5 text-xs">{current.description}</DialogDescription>
+              <DialogTitle className="text-base">{sectionLabel(current.id)}</DialogTitle>
+              <DialogDescription className="mt-0.5 text-xs">{sectionDescription(current.id)}</DialogDescription>
             </header>
             <ScrollArea className="min-h-0 flex-1">
               <div className="space-y-6 px-7 py-6">
@@ -175,7 +179,7 @@ function ProfileSection() {
       await useAccountStore.getState().updateName(clean);
       setState("saved");
     } catch (err) {
-      setState(err instanceof Error ? err.message : "Could not save");
+      setState(err instanceof Error ? err.message : t("settings.couldNotSave"));
     }
   };
 
@@ -184,15 +188,15 @@ function ProfileSection() {
       <div className="flex items-center gap-4">
         <Avatar name={name || current} seed={user?.id} size={56} />
         <div className="min-w-0">
-          <div className="truncate text-base font-semibold">{current || "Local profile"}</div>
+          <div className="truncate text-base font-semibold">{current || t("account.localProfile")}</div>
           <div className="truncate text-xs text-muted-foreground">
-            {user ? `${user.email} · member since ${formatDate(user.createdAt)}` : "Not signed in. Everything is saved on this device."}
+            {user ? t("settings.memberLine", { email: user.email, date: formatDate(user.createdAt) }) : t("settings.localOnly")}
           </div>
         </div>
       </div>
       <Group>
         <form onSubmit={save} className="space-y-4">
-          <Row label="Name" hint={user ? "Shown on your account." : "Shown on the avatar on this device."}>
+          <Row label={t("settings.name")} hint={user ? t("settings.nameHintAccount") : t("settings.nameHintLocal")}>
             <div className="flex w-full gap-2">
               <Input
                 value={name}
@@ -201,17 +205,17 @@ function ProfileSection() {
                   setState("idle");
                 }}
                 maxLength={80}
-                placeholder="Your name"
+                placeholder={t("settings.namePlaceholder")}
                 className="h-8 text-[13px]"
-                aria-label="Name"
+                aria-label={t("settings.name")}
               />
               <Button type="submit" size="sm" variant="outline" disabled={name.trim() === current || state === "saving" || (!!user && !name.trim())}>
-                {state === "saving" ? <Loader2 className="size-3.5 animate-spin" /> : state === "saved" ? <Check className="size-3.5" /> : "Save"}
+                {state === "saving" ? <Loader2 className="size-3.5 animate-spin" /> : state === "saved" ? <Check className="size-3.5" /> : t("settings.save")}
               </Button>
             </div>
           </Row>
           {state !== "idle" && state !== "saving" && state !== "saved" && <p className="text-xs text-destructive">{state}</p>}
-          <Row label="Email" hint={user ? "Used to sign in." : undefined}>
+          <Row label={t("settings.email")} hint={user ? t("settings.emailHint") : undefined}>
             <span className="truncate text-[13px] text-muted-foreground">{user?.email ?? "—"}</span>
           </Row>
         </form>
@@ -219,9 +223,9 @@ function ProfileSection() {
       {!user && (
         <p className="text-xs text-muted-foreground">
           <button type="button" className="font-medium text-primary hover:underline" onClick={() => useSettingsDialog.getState().setSection("account")}>
-            Sign in
+            {t("settings.signIn")}
           </button>{" "}
-          to keep a copy of your projects in the cloud.
+          {t("settings.signInToKeep")}
         </p>
       )}
     </>
@@ -233,6 +237,7 @@ function ProfileSection() {
 function PreferencesSection() {
   const theme = useThemeStore((s) => s.pref);
   const defaultDialect = usePreferences((s) => s.defaultDialect);
+  const language = usePreferences((s) => s.language);
   const labels = useViewStore((s) => s.labels);
   const cloudUrl = usePreferences((s) => s.cloudUrl);
   const signedIn = useAccountStore((s) => s.user !== null);
@@ -245,7 +250,7 @@ function PreferencesSection() {
       const r = await api<{ version: string }>("GET", "/api/health", { base: url.replace(/\/+$/, "") });
       setCheck(`ok:${r.version}`);
     } catch (e) {
-      setCheck(e instanceof ApiError ? e.message : "Cannot reach the server");
+      setCheck(e instanceof ApiError ? e.message : t("settings.cannotReach"));
     }
   };
   const saveServer = async () => {
@@ -255,35 +260,50 @@ function PreferencesSection() {
 
   return (
     <>
-      <Group title="Appearance">
-        <Row label="Theme">
+      <Group title={t("settings.appearance")}>
+        <Row label={t("settings.language")} hint={t("settings.languageHint")}>
+          <Select value={language} onValueChange={(v) => usePreferences.getState().set({ language: v as LanguagePreference })}>
+            <SelectTrigger size="sm" className="w-52 text-[13px]" aria-label={t("settings.language")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="system">{t("settings.languageSystem", { name: LOCALES.find((l) => l.code === detectLocale())?.name ?? "English" })}</SelectItem>
+              {LOCALES.map((l) => (
+                <SelectItem key={l.code} value={l.code} lang={l.code}>
+                  {l.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Row>
+        <Row label={t("settings.theme")}>
           <Segmented<ThemePref>
-            label="Theme"
+            label={t("settings.theme")}
             value={theme}
             onChange={(v) => useThemeStore.getState().setPref(v)}
             options={[
-              { value: "light", label: "Light", icon: Sun },
-              { value: "dark", label: "Dark", icon: Moon },
-              { value: "system", label: "System", icon: Monitor },
+              { value: "light", label: t("theme.light"), icon: Sun },
+              { value: "dark", label: t("theme.dark"), icon: Moon },
+              { value: "system", label: t("theme.system"), icon: Monitor },
             ]}
           />
         </Row>
-        <Row label="Relation labels" hint="The 1:N badge on relation lines.">
+        <Row label={t("settings.relationLabels")} hint={t("settings.relationLabelsHint")}>
           <Segmented
-            label="Relation labels"
+            label={t("settings.relationLabels")}
             value={labels === "cardinality" ? "all" : "hover"}
             onChange={(v) => useViewStore.getState().setLabels(v === "all" ? "cardinality" : "focus")}
             options={[
-              { value: "hover", label: "On hover" },
-              { value: "all", label: "Always" },
+              { value: "hover", label: t("settings.onHover") },
+              { value: "all", label: t("settings.always") },
             ]}
           />
         </Row>
       </Group>
-      <Group title="New projects">
-        <Row label="Default dialect" hint="Each project can still switch dialect from the top bar.">
+      <Group title={t("settings.newProjects")}>
+        <Row label={t("settings.defaultDialect")} hint={t("settings.defaultDialectHint")}>
           <Select value={defaultDialect} onValueChange={(v) => usePreferences.getState().set({ defaultDialect: v as Dialect })}>
-            <SelectTrigger size="sm" className="w-44 text-[13px]" aria-label="Default dialect">
+            <SelectTrigger size="sm" className="w-44 text-[13px]" aria-label={t("settings.defaultDialect")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -297,19 +317,19 @@ function PreferencesSection() {
         </Row>
       </Group>
       {isDesktop && (
-        <Group title="Cloud server">
-          <Row label="Server address" hint={signedIn ? "Changing it signs you out." : "Where accounts and synced projects live."}>
-            <Input value={url} onChange={(e) => (setUrl(e.target.value), setCheck("idle"))} className="h-8 font-mono text-xs" spellCheck={false} aria-label="Server address" />
+        <Group title={t("settings.cloudServer")}>
+          <Row label={t("settings.serverAddress")} hint={signedIn ? t("settings.serverHintSignedIn") : t("settings.serverHint")}>
+            <Input value={url} onChange={(e) => (setUrl(e.target.value), setCheck("idle"))} className="h-8 font-mono text-xs" spellCheck={false} aria-label={t("settings.serverAddress")} />
           </Row>
           <div className="flex items-center justify-end gap-2">
             <span className={cn("mr-auto text-xs", check.startsWith("ok:") ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>
-              {check === "checking" ? "Checking…" : check.startsWith("ok:") ? `Reachable · version ${check.slice(3)}` : check === "idle" ? "" : check}
+              {check === "checking" ? t("settings.checking") : check.startsWith("ok:") ? t("settings.reachable", { version: check.slice(3) }) : check === "idle" ? "" : check}
             </span>
             <Button size="sm" variant="ghost" onClick={testServer} disabled={check === "checking"}>
-              Test
+              {t("settings.test")}
             </Button>
             <Button size="sm" variant="outline" onClick={() => void saveServer()} disabled={url.trim() === cloudUrl}>
-              Save
+              {t("settings.save")}
             </Button>
           </div>
         </Group>
@@ -331,33 +351,33 @@ function AccountSection() {
   if (!user) return <SignInForm />;
   return (
     <>
-      <Group title="Signed in">
-        <Row label="Email">
+      <Group title={t("settings.signedIn")}>
+        <Row label={t("settings.email")}>
           <span className="truncate text-[13px]">{user.email}</span>
         </Row>
-        <Row label="Member since">
+        <Row label={t("settings.memberSince")}>
           <span className="text-[13px] text-muted-foreground">{formatDate(user.createdAt)}</span>
         </Row>
-        <Row label="Session" hint="Sign in again after it ends.">
-          <span className="text-[13px] text-muted-foreground">Until {formatDate(session?.expiresAt)}</span>
+        <Row label={t("settings.session")} hint={t("settings.sessionHint")}>
+          <span className="text-[13px] text-muted-foreground">{t("settings.until", { date: formatDate(session?.expiresAt) })}</span>
         </Row>
       </Group>
-      <Group title="Sync">
+      <Group title={t("settings.sync")}>
         <Row
           label={syncLabel(sync, lastSyncAt)}
-          hint={sync === "error" || sync === "offline" ? syncError : `${cloudCount ?? "—"} project${cloudCount === 1 ? "" : "s"} in the cloud. Changes are sent a moment after they are saved; the newest copy wins.`}
+          hint={sync === "error" || sync === "offline" ? syncError : cloudCount == null ? t("settings.syncHintUnknown") : t("settings.syncHint", { count: cloudCount })}
         >
           <Button size="sm" variant="outline" onClick={() => void useAccountStore.getState().syncNow()} disabled={sync === "syncing"}>
             <RefreshCw className={cn("size-3.5", sync === "syncing" && "animate-spin")} />
-            Sync now
+            {t("sync.now")}
           </Button>
         </Row>
       </Group>
       <Button variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => void useAccountStore.getState().signOut()}>
         <LogOut className="size-3.5" />
-        Sign out
+        {t("account.signOut")}
       </Button>
-      <p className="-mt-3 text-xs text-muted-foreground">Signing out keeps your projects on this device.</p>
+      <p className="-mt-3 text-xs text-muted-foreground">{t("settings.signOutKeeps")}</p>
     </>
   );
 }
@@ -379,7 +399,7 @@ function SignInForm() {
       if (mode === "signin") await acc.signIn(email, password);
       else await acc.signUp(email, password, name);
     } catch (err) {
-      setError(err instanceof ApiError && err.offline ? "Cannot reach the cloud server. Check its address in Preferences." : err instanceof Error ? err.message : String(err));
+      setError(err instanceof ApiError && err.offline ? t("settings.cloudUnreachable") : err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
     }
@@ -390,38 +410,37 @@ function SignInForm() {
       <div className="flex gap-3 rounded-xl border bg-muted/40 p-4 text-xs text-muted-foreground">
         <CloudOff className="mt-0.5 size-4 shrink-0" />
         <p>
-          You are not signed in. Projects are saved on this device and work offline. Signing in keeps a copy in the cloud and
-          brings it to your other devices.
+          {t("settings.signedOutIntro")}
         </p>
       </div>
       <Group>
         <Segmented
-          label="Sign in or create an account"
+          label={t("settings.signInOrCreate")}
           value={mode}
           onChange={(m) => (setMode(m), setError(null))}
           options={[
-            { value: "signin", label: "Sign in" },
-            { value: "signup", label: "Create account" },
+            { value: "signin", label: t("settings.signIn") },
+            { value: "signup", label: t("settings.createAccount") },
           ]}
         />
         <form onSubmit={submit} className="space-y-3">
           {mode === "signup" && (
             <div className="space-y-1.5">
               <Label htmlFor="acc-name" className="text-xs">
-                Name
+                {t("settings.name")}
               </Label>
               <Input id="acc-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" className="h-9" />
             </div>
           )}
           <div className="space-y-1.5">
             <Label htmlFor="acc-email" className="text-xs">
-              Email
+              {t("settings.email")}
             </Label>
             <Input id="acc-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required className="h-9" />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="acc-password" className="text-xs">
-              Password
+              {t("settings.password")}
             </Label>
             <Input
               id="acc-password"
@@ -433,7 +452,7 @@ function SignInForm() {
               required
               className="h-9"
             />
-            {mode === "signup" && <p className="text-[11px] text-muted-foreground">At least 8 characters.</p>}
+            {mode === "signup" && <p className="text-[11px] text-muted-foreground">{t("settings.passwordHint")}</p>}
           </div>
           {error && (
             <p className="text-xs text-destructive" role="alert">
@@ -442,7 +461,7 @@ function SignInForm() {
           )}
           <Button type="submit" className="w-full" disabled={busy}>
             {busy && <Loader2 className="size-3.5 animate-spin" />}
-            {mode === "signin" ? "Sign in" : "Create account"}
+            {mode === "signin" ? t("settings.signIn") : t("settings.createAccount")}
           </Button>
         </form>
       </Group>
@@ -478,22 +497,22 @@ function DataSection() {
   return (
     <>
       <div className="grid grid-cols-3 gap-3">
-        <Stat label="On this device" value={metas.length} hint={deleted ? `${deleted} deleted, kept for sync` : "projects"} />
-        <Stat label="In the cloud" value={token ? (cloudCount ?? inCloud?.size ?? "…") : "—"} hint={token ? "projects" : "Not signed in"} />
-        <Stat label="Last change" value={last ? timeAgo(last.updatedAt) : "—"} hint={last?.name} />
+        <Stat label={t("settings.onDevice")} value={metas.length} hint={deleted ? t("settings.deletedKept", { count: deleted }) : t("settings.projectsUnit", { count: metas.length })} />
+        <Stat label={t("settings.inCloud")} value={token ? (cloudCount ?? inCloud?.size ?? "…") : "—"} hint={token ? t("settings.projectsUnit", { count: cloudCount ?? inCloud?.size ?? 0 }) : t("settings.notSignedIn")} />
+        <Stat label={t("settings.lastChange")} value={last ? timeAgo(last.updatedAt) : "—"} hint={last?.name} />
       </div>
-      <Group title="Storage">
-        <Row label="Saved in" hint={isDesktop ? "A SQLite file on this computer." : undefined}>
+      <Group title={t("settings.storage")}>
+        <Row label={t("settings.savedIn")} hint={isDesktop ? t("settings.sqliteFile") : t("settings.browserStorageHint")}>
           <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
             <FolderOpen className="size-3.5 shrink-0" />
             <span className="truncate font-mono" title={location ?? ""}>
-              {location ?? "…"}
+              {location === null ? "…" : location || t("settings.browserStorage")}
             </span>
           </span>
         </Row>
       </Group>
       <section className="space-y-3">
-        <h3 className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Projects</h3>
+        <h3 className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{t("settings.projects")}</h3>
         <ul className="divide-y overflow-hidden rounded-xl border">
           {sorted.map((p) => (
             <li key={p.id}>
@@ -509,14 +528,14 @@ function DataSection() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-medium">{p.name}</span>
                   <span className="block text-[11px] text-muted-foreground">
-                    Edited {timeAgo(p.updatedAt)} · created {formatDate(p.createdAt)}
+                    {t("settings.editedCreated", { edited: timeAgo(p.updatedAt), created: formatDate(p.createdAt) })}
                   </span>
                 </span>
                 {token &&
                   (inCloud?.has(p.id) ? (
-                    <Cloud className="size-3.5 text-muted-foreground" aria-label="In the cloud" />
+                    <Cloud className="size-3.5 text-muted-foreground" aria-label={t("settings.inCloud")} />
                   ) : (
-                    <CloudOff className="size-3.5 text-muted-foreground/60" aria-label="Not in the cloud yet" />
+                    <CloudOff className="size-3.5 text-muted-foreground/60" aria-label={t("settings.notInCloud")} />
                   ))}
               </button>
             </li>
@@ -534,20 +553,20 @@ function AboutSection() {
   useEffect(() => {
     const app = (window as unknown as { go?: { main?: { App?: { AppVersion(): Promise<string> } } } }).go?.main?.App;
     if (app) void app.AppVersion().then(setVersion);
-    else void api<{ version: string }>("GET", "/api/health").then((r) => setVersion(`${r.version} (web)`), () => setVersion("web preview"));
+    else void api<{ version: string }>("GET", "/api/health").then((r) => setVersion(`${r.version} (web)`), () => setVersion(t("settings.webPreview")));
   }, []);
   return (
     <Group>
-      <Row label="Version">
+      <Row label={t("settings.version")}>
         <span className="font-mono text-xs text-muted-foreground">{version || "…"}</span>
       </Row>
-      <Row label="Runs as">
-        <span className="text-[13px] text-muted-foreground">{isDesktop ? "Desktop app" : "Web app"}</span>
+      <Row label={t("settings.runsAs")}>
+        <span className="text-[13px] text-muted-foreground">{isDesktop ? t("settings.desktopApp") : t("settings.webApp")}</span>
       </Row>
-      <Row label="License" hint="Free software: you can use, study, change and share it.">
+      <Row label={t("settings.license")} hint={t("settings.licenseHint")}>
         <span className="text-[13px] text-muted-foreground">AGPL-3.0</span>
       </Row>
-      <Row label="Source code">
+      <Row label={t("settings.source")}>
         <a href="https://github.com/igorcm3/sketchema" target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[13px] text-primary hover:underline">
           github.com/igorcm3/sketchema
           <ExternalLink className="size-3" />

@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useSchemaStore } from "@/store/schema";
 import { type ThemePref, useThemeStore } from "@/store/theme";
@@ -26,10 +27,10 @@ export const DIALECTS: { id: Dialect; label: string }[] = [
   { id: "sqlite", label: "SQLite" },
 ];
 
-const THEMES: { id: ThemePref; label: string; icon: typeof Sun }[] = [
-  { id: "light", label: "Light", icon: Sun },
-  { id: "dark", label: "Dark", icon: Moon },
-  { id: "system", label: "System", icon: Monitor },
+const THEMES: { id: ThemePref; label: "theme.light" | "theme.dark" | "theme.system"; icon: typeof Sun }[] = [
+  { id: "light", label: "theme.light", icon: Sun },
+  { id: "dark", label: "theme.dark", icon: Moon },
+  { id: "system", label: "theme.system", icon: Monitor },
 ];
 
 /** Inside the Wails window on macOS the traffic lights sit over the top-left corner. */
@@ -44,6 +45,7 @@ function onTitleBarDoubleClick(e: MouseEvent<HTMLElement>) {
 }
 
 export function TopBar({ resolvedTheme }: { resolvedTheme: "light" | "dark" }) {
+  const tr = useT();
   const dialect = useSchemaStore((s) => s.model.dialect);
   const setDialect = useSchemaStore((s) => s.setDialect);
   const { pref, setPref } = useThemeStore();
@@ -73,7 +75,7 @@ export function TopBar({ resolvedTheme }: { resolvedTheme: "light" | "dark" }) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuLabel>Target dialect</DropdownMenuLabel>
+            <DropdownMenuLabel>{tr("topbar.dialect")}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {DIALECTS.map((d) => (
               <DropdownMenuItem key={d.id} onSelect={() => setDialect(d.id)}>
@@ -88,18 +90,18 @@ export function TopBar({ resolvedTheme }: { resolvedTheme: "light" | "dark" }) {
           <Tooltip>
             <TooltipTrigger asChild>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" aria-label="Theme">
+                <Button variant="ghost" size="icon-sm" aria-label={tr("topbar.theme")}>
                   <ThemeIcon className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
             </TooltipTrigger>
-            <TooltipContent>Theme</TooltipContent>
+            <TooltipContent>{tr("topbar.theme")}</TooltipContent>
           </Tooltip>
           <DropdownMenuContent align="end" className="w-36">
             {THEMES.map((t) => (
               <DropdownMenuItem key={t.id} onSelect={() => setPref(t.id)}>
                 <t.icon className="size-3.5" />
-                {t.label}
+                {tr(t.label)}
                 {t.id === pref && <Check className="ml-auto size-3.5" />}
               </DropdownMenuItem>
             ))}

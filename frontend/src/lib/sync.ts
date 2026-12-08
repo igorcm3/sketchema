@@ -5,6 +5,8 @@ export interface SyncResult {
   /** Projects whose local copy changed (pulled from the cloud). */
   pulled: string[];
   pushed: number;
+  /** Live projects that moved either way (their versions are synced next). */
+  touched: string[];
   /** Live projects in the cloud after syncing. */
   cloudCount: number;
 }
@@ -46,6 +48,7 @@ export async function syncAll(token: string): Promise<SyncResult> {
   const localById = new Map(local.map((p) => [p.id, p]));
   const remoteById = new Map(remote.map((p) => [p.id, p]));
   const pulled: string[] = [];
+  const touched: string[] = [];
   let pushed = 0;
 
   for (const r of remote) {
@@ -55,6 +58,7 @@ export async function syncAll(token: string): Promise<SyncResult> {
     const copy = r.deletedAt ? { ...r, model: "{}" } : await api<WireProject>("GET", `/api/projects/${r.id}`, { token });
     await repo.put(copy);
     pulled.push(r.id);
+    if (!r.deletedAt) touched.push(r.id);
   }
   for (const l of local) {
     const r = remoteById.get(l.id);
@@ -62,7 +66,8 @@ export async function syncAll(token: string): Promise<SyncResult> {
     if (!r && l.deletedAt) continue; // deleted before it ever reached the cloud
     if ((await pushProject(token, l)) === "pulled") pulled.push(l.id);
     else pushed++;
+    if (!l.deletedAt) touched.push(l.id);
   }
   const cloudCount = (await api<ProjectMeta[]>("GET", "/api/projects", { token })).length;
-  return { pulled, pushed, cloudCount };
+  return { pulled, pushed, touched, cloudCount };
 }

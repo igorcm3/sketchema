@@ -1,10 +1,12 @@
 import { Loader2 } from "lucide-react";
+import { useT } from "@/i18n";
 import { useProjectsStore } from "@/store/projects";
 
 /** Covers the editor, canvas and inspector while another project is opened. */
 export function ProjectLoading() {
   const loadingId = useProjectsStore((s) => s.loadingId);
   const name = useProjectsStore((s) => s.metas.find((m) => m.id === s.loadingId)?.name);
+  const t = useT();
   if (!loadingId) return null;
   return (
     <div
@@ -15,7 +17,7 @@ export function ProjectLoading() {
       <div className="flex items-center gap-2.5 rounded-xl border bg-card px-4 py-2.5 text-sm shadow-lg">
         <Loader2 className="size-4 animate-spin text-primary" />
         <span className="text-muted-foreground">
-          Opening <span className="font-medium text-foreground">{name ?? "project"}</span>
+          {t("loading.opening")} <span className="font-medium text-foreground">{name ?? ""}</span>
         </span>
       </div>
     </div>

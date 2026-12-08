@@ -28,6 +28,21 @@ export interface Workspace {
  * through Wails bindings; the browser dev server falls back to localStorage.
  * A remote implementation (sharing by UUID, live editing) can slot in later.
  */
+/** A saved state of a project for the audit timeline (same shape as the Go store and the API). */
+export interface Version {
+  id: string;
+  projectId: string;
+  createdAt: string;
+  updatedAt: string;
+  author: string;
+  /** JSON array of actions ({kind, params}). */
+  actions: string;
+  sql?: string;
+  dbml?: string;
+  /** Schema model JSON; listings leave it (and sql/dbml) out. */
+  model?: string;
+}
+
 export interface ProjectsRepo {
   list(): Promise<ProjectMeta[]>;
   get(id: string): Promise<Project>;
@@ -44,8 +59,13 @@ export interface ProjectsRepo {
   /** Small local settings (cloud session, preferences that belong to this device). */
   getSetting(key: string): Promise<string>;
   setSetting(key: string, value: string): Promise<void>;
-  /** Where data is kept, for the settings screen. */
+  /** Where data is kept, for the settings screen ("" in the browser). */
   location(): Promise<string>;
+  /** Versions of a project, newest first, without sql/dbml/model. */
+  listVersions(projectId: string): Promise<Version[]>;
+  getVersion(projectId: string, id: string): Promise<Version>;
+  /** Inserts a version or updates it when this copy is newer. */
+  putVersion(v: Version): Promise<void>;
 }
 
 type WailsApp = {
@@ -62,6 +82,9 @@ type WailsApp = {
   GetSetting(key: string): Promise<string>;
   SetSetting(key: string, value: string): Promise<void>;
   DataPath(): Promise<string>;
+  ListVersions(projectId: string): Promise<Version[] | null>;
+  GetVersion(projectId: string, id: string): Promise<Version>;
+  PutVersion(v: Version): Promise<void>;
 };
 
 function wailsApp(): WailsApp | undefined {
@@ -89,6 +112,9 @@ function wailsRepo(app: WailsApp): ProjectsRepo {
     getSetting: (key) => app.GetSetting(key),
     setSetting: (key, value) => app.SetSetting(key, value),
     location: () => app.DataPath(),
+    listVersions: async (projectId) => (await app.ListVersions(projectId)) ?? [],
+    getVersion: (projectId, id) => app.GetVersion(projectId, id),
+    putVersion: (v) => app.PutVersion(v),
   };
 }
 
@@ -100,6 +126,9 @@ export function parseTime(iso: string): number {
 const LS_KEY = "sketchema-projects";
 const LS_WS = "sketchema-workspace";
 const LS_SETTINGS = "sketchema-settings";
+const LS_VERSIONS = "sketchema-versions:";
+/** Local storage is small (about 5 MB per site), so the browser keeps fewer versions. */
+const LS_MAX_VERSIONS = 60;
 
 type Stored = Project & { deletedAt?: string };
 
@@ -114,6 +143,7 @@ function localRepo(): ProjectsRepo {
   };
   const meta = ({ model: _m, ...m }: Stored): ProjectMeta => m;
   const settings = (): Record<string, string> => JSON.parse(localStorage.getItem(LS_SETTINGS) ?? "{}");
+  const versions = (projectId: string): Version[] => JSON.parse(localStorage.getItem(LS_VERSIONS + projectId) ?? "[]");
   const cleanName = (name: string) => {
     const n = name.trim().slice(0, 120);
     if (!n) throw new Error("project name is empty");
@@ -150,6 +180,7 @@ function localRepo(): ProjectsRepo {
       const t = now();
       Object.assign(must(all, id), { model: {}, deletedAt: t, updatedAt: t });
       write(all);
+      localStorage.removeItem(LS_VERSIONS + id);
     },
     put: async (p) => {
       const all = read();
@@ -167,7 +198,32 @@ function localRepo(): ProjectsRepo {
       else delete all[key];
       localStorage.setItem(LS_SETTINGS, JSON.stringify(all));
     },
-    location: async () => "This browser (local storage)",
+    location: async () => "",
+    listVersions: async (projectId) =>
+      versions(projectId)
+        .map(({ sql: _s, dbml: _d, model: _m, ...v }) => v)
+        .sort((a, b) => parseTime(b.createdAt) - parseTime(a.createdAt)),
+    getVersion: async (projectId, id) => {
+      const v = versions(projectId).find((x) => x.id === id);
+      if (!v) throw new Error("version not found");
+      return v;
+    },
+    putVersion: async (v) => {
+      if (!read()[v.projectId]) throw new Error("project not found");
+      const list = versions(v.projectId);
+      const i = list.findIndex((x) => x.id === v.id);
+      if (i >= 0 && parseTime(list[i].updatedAt) >= parseTime(v.updatedAt)) return;
+      if (i >= 0) list[i] = v;
+      else list.push(v);
+      list.sort((a, b) => parseTime(b.createdAt) - parseTime(a.createdAt));
+      const keep = list.slice(0, LS_MAX_VERSIONS);
+      try {
+        localStorage.setItem(LS_VERSIONS + v.projectId, JSON.stringify(keep));
+      } catch {
+        // Storage full: keep the newest half.
+        localStorage.setItem(LS_VERSIONS + v.projectId, JSON.stringify(keep.slice(0, Math.ceil(keep.length / 2))));
+      }
+    },
     getWorkspace: async () => JSON.parse(localStorage.getItem(LS_WS) ?? '{"openIds":[],"activeId":""}'),
     setWorkspace: async (ws) => localStorage.setItem(LS_WS, JSON.stringify(ws)),
   };

@@ -58,6 +58,9 @@ func New(st *store.Store, cfg Config) *Server {
 	m.HandleFunc("GET /api/projects/{id}", s.authed(s.getProject))
 	m.HandleFunc("PUT /api/projects/{id}", s.authed(s.putProject))
 	m.HandleFunc("DELETE /api/projects/{id}", s.authed(s.deleteProject))
+	m.HandleFunc("GET /api/projects/{id}/versions", s.authed(s.listVersions))
+	m.HandleFunc("GET /api/projects/{id}/versions/{vid}", s.authed(s.getVersion))
+	m.HandleFunc("PUT /api/projects/{id}/versions/{vid}", s.authed(s.putVersion))
 	m.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { writeError(w, http.StatusNotFound, "no such endpoint") })
 	if cfg.Static != nil {
 		m.Handle("/", spa(cfg.Static))
@@ -302,6 +305,40 @@ func (s *Server) putProject(w http.ResponseWriter, r *http.Request, u store.User
 
 func (s *Server) deleteProject(w http.ResponseWriter, r *http.Request, u store.User) {
 	if err := s.store.Projects(u.ID).Delete(r.PathValue("id")); err != nil {
+		fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) listVersions(w http.ResponseWriter, r *http.Request, u store.User) {
+	list, err := s.store.Projects(u.ID).Versions(r.PathValue("id"))
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+func (s *Server) getVersion(w http.ResponseWriter, r *http.Request, u store.User) {
+	v, err := s.store.Projects(u.ID).Version(r.PathValue("id"), r.PathValue("vid"))
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
+}
+
+func (s *Server) putVersion(w http.ResponseWriter, r *http.Request, u store.User) {
+	var v store.Version
+	if !readJSON(w, r, maxProjectBody*2, &v) {
+		return
+	}
+	if v.ID != r.PathValue("vid") || v.ProjectID != r.PathValue("id") {
+		writeError(w, http.StatusBadRequest, "ids in body and path differ")
+		return
+	}
+	if err := s.store.Projects(u.ID).PutVersion(v); err != nil {
 		fail(w, r, err)
 		return
 	}

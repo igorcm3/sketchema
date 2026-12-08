@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { useProjectsStore } from "@/store/projects";
 
 type SaveFileFn = (name: string, dataBase64: string, filterName: string, pattern: string) => Promise<string>;
@@ -66,6 +67,6 @@ export async function copyText(text: string): Promise<void> {
     ta.select();
     const ok = document.execCommand("copy");
     ta.remove();
-    if (!ok) throw new Error("Clipboard unavailable");
+    if (!ok) throw new Error(t("files.noClipboard"));
   }
 }

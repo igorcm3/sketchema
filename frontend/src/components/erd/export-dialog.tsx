@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { t } from "@/i18n";
 import { baseFileName, saveFile } from "@/lib/files";
 import { cn } from "@/lib/utils";
 import { toast } from "@/store/toast";
@@ -33,7 +34,7 @@ let fontCSS: Promise<string> | null = null;
 /** Renders the whole diagram (not just what is on screen) to a PNG data URL. */
 async function capture(rf: ReactFlowInstance, opts: Options, ratio: number): Promise<string> {
   const el = document.querySelector<HTMLElement>(".react-flow__viewport");
-  if (!el) throw new Error("Canvas not found");
+  if (!el) throw new Error(t("png.noCanvas"));
   const f = frame(rf);
   fontCSS ??= getFontEmbedCSS(el).catch(() => "");
   const bg = getComputedStyle(document.documentElement).getPropertyValue("--canvas-bg").trim() || undefined;
@@ -99,11 +100,11 @@ function ExportForm({ onDone }: { onDone: () => void }) {
     try {
       const where = await saveFile({ name: `${baseFileName()}.png`, data: await render(), mime: "image/png", filterName: "PNG image", pattern: "*.png" });
       if (where) {
-        toast(`Saved ${where.split(/[\\/]/).pop()}`);
+        toast(t("export.saved", { file: where.split(/[\\/]/).pop() ?? "" }));
         onDone();
       }
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Could not export the image", "error");
+      toast(e instanceof Error ? e.message : t("png.failed"), "error");
     } finally {
       setBusy(null);
     }
@@ -114,10 +115,10 @@ function ExportForm({ onDone }: { onDone: () => void }) {
     try {
       const blob = await (await fetch(await render())).blob();
       await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-      toast("Image copied");
+      toast(t("png.copied"));
       onDone();
     } catch {
-      toast("Could not copy the image; save it instead", "error");
+      toast(t("png.copyFailed"), "error");
     } finally {
       setBusy(null);
     }
@@ -126,8 +127,8 @@ function ExportForm({ onDone }: { onDone: () => void }) {
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Export PNG</DialogTitle>
-        <DialogDescription>The whole diagram, not only what is on screen.</DialogDescription>
+        <DialogTitle>{t("png.title")}</DialogTitle>
+        <DialogDescription>{t("png.description")}</DialogDescription>
       </DialogHeader>
 
       <div
@@ -137,34 +138,34 @@ function ExportForm({ onDone }: { onDone: () => void }) {
         )}
       >
         {preview ? (
-          <img src={preview} alt="Preview of the exported image" className="max-h-full max-w-full object-contain" />
+          <img src={preview} alt={t("png.preview")} className="max-h-full max-w-full object-contain" />
         ) : (
           <Loader2 className="size-5 animate-spin text-muted-foreground" />
         )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Group label="Relation labels">
+        <Group label={t("png.labels")}>
           <Choice on={opts.labels} onClick={() => set({ labels: true })}>
-            Show on every line
+            {t("png.labelsAll")}
           </Choice>
           <Choice on={!opts.labels} onClick={() => set({ labels: false })}>
-            Hide all
+            {t("png.labelsNone")}
           </Choice>
           <label className={cn("flex items-center gap-2 pt-1 text-xs", !opts.labels && "opacity-50")}>
             <Checkbox checked={opts.columns} disabled={!opts.labels} onCheckedChange={(v) => set({ columns: v === true })} />
-            With column names
+            {t("png.withColumns")}
           </label>
         </Group>
-        <Group label="Background">
+        <Group label={t("png.background")}>
           <Choice on={!opts.transparent} onClick={() => set({ transparent: false })}>
-            Canvas color
+            {t("png.canvasColor")}
           </Choice>
           <Choice on={opts.transparent} onClick={() => set({ transparent: true })}>
-            Transparent
+            {t("png.transparent")}
           </Choice>
         </Group>
-        <Group label="Resolution">
+        <Group label={t("png.resolution")}>
           <div className="flex gap-1">
             {([1, 2, 3] as const).map((s) => (
               <Choice key={s} on={opts.scale === s} onClick={() => set({ scale: s })} className="flex-1 justify-center">
@@ -175,21 +176,21 @@ function ExportForm({ onDone }: { onDone: () => void }) {
           <p className="pt-1 font-mono text-[11px] text-muted-foreground">
             {Math.round(f.width * ratio)} × {Math.round(f.height * ratio)} px
           </p>
-          {clamped && <p className="text-[11px] text-muted-foreground">Reduced to fit the largest image size.</p>}
+          {clamped && <p className="text-[11px] text-muted-foreground">{t("png.reduced")}</p>}
         </Group>
       </div>
 
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onDone}>
-          Cancel
+          {t("common.cancel")}
         </Button>
         <Button type="button" variant="outline" onClick={copy} disabled={busy !== null}>
           {busy === "copy" ? <Loader2 className="size-3.5 animate-spin" /> : <Copy className="size-3.5" />}
-          Copy image
+          {t("png.copy")}
         </Button>
         <Button type="button" onClick={save} disabled={busy !== null}>
           {busy === "save" ? <Loader2 className="size-3.5 animate-spin" /> : <Download className="size-3.5" />}
-          Save PNG…
+          {t("png.save")}
         </Button>
       </DialogFooter>
     </>
