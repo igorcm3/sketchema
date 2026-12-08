@@ -10,7 +10,7 @@ A desktop ER diagram tool that works offline. Open source.</p>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-5b5bf6"></a>
-  <img alt="Status: v0 preview" src="https://img.shields.io/badge/status-v0%20preview-f5a524">
+  <img alt="Status: v0 preview" src="https://img.shields.io/badge/status-v0_preview-f5a524">
 </p>
 
 <p align="center">
