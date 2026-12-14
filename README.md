@@ -16,7 +16,8 @@ A desktop ER diagram tool that works offline. Open source.</p>
 <p align="center">
   <a href="docs/FEATURES.md"><strong>Features</strong></a> ·
   <a href="docs/GUIDE.md"><strong>Guide</strong></a> ·
-  <a href="#development"><strong>Development</strong></a>
+  <a href="#development"><strong>Development</strong></a> ·
+  <a href="#become-a-contributor"><strong>Contribute</strong></a>
 </p>
 
 <p align="center">
@@ -123,6 +124,17 @@ docker run -p 8080:8080 -v sketchema-data:/data sketchema
 | `SKETCHEMA_TRUST_PROXY` | | `1` to read the client IP from `X-Forwarded-For` (behind a reverse proxy) |
 
 The desktop app talks to `http://localhost:8080` by default; change it in Settings → Preferences → Cloud server, or build with `VITE_SKETCHEMA_CLOUD=https://…`. Put the server behind HTTPS in production: tokens are sent as `Authorization: Bearer` headers.
+
+## Become a contributor
+
+Everyone is welcome to contribute: code, docs, translations, bug reports and ideas.
+
+- **AI-generated code is fine**, as long as a human orchestrates it: you guide the tool, understand every
+  line you submit and can explain it in review.
+- **Every change goes through a pull request.** To be approved, the PR description must say clearly what
+  changed and why, and include **screenshots** of the change working.
+
+Read the **[contribution guide](CONTRIBUTING.md)** before opening your first pull request.
 
 ## License
 
